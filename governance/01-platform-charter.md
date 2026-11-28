@@ -66,54 +66,23 @@ Experimental changes must not unintentionally affect operational systems, busine
 
 A full duplicate production environment is not required. The degree of separation will depend on the risks associated with each workload.
 
-## 4. Scope and Constraints
+## 4. Future Expansion
 
-### In Scope
+Deblois Tech is intended to be an evolving technology environment. New services, systems, and technologies may be introduced as practical needs, learning interests, and available resources change.
 
-Virtualization, networking, identity, endpoint management, storage, application hosting, automation, cloud integration, monitoring, security, backups, and recovery.
+Potential areas of expansion include:
 
-### Out of Scope
+- **Home automation and IoT:** Home Assistant, smart devices, sensors, and automation workflows.
+- **Additional self-hosted services:** File management, collaboration tools, databases, and other personal or business applications.
+- **Infrastructure expansion:** Additional servers, network equipment, storage systems, and cloud resources.
+- **Advanced engineering capabilities:** Container orchestration, infrastructure automation, observability, and internally developed platform services.
+- **Emerging technologies:** Exploration of new tools, architectures, and technologies relevant to personal interests or business needs.
 
-External customer infrastructure, managed services for third parties, guaranteed high availability, and unnecessary hardware purchases.
+These examples are illustrative rather than fixed commitments.
 
-### Current Constraints
+New capabilities will be evaluated based on their purpose, technical requirements, security implications, and operational value. Services may begin in SANDBOX and transition to CORE when appropriate.
 
-- One existing gaming PC with approximately 32 GB RAM.
-- Existing home network and internet connection.
-- Existing Microsoft 365 business tenant and domain.
-- Limited initial hardware budget and an upcoming relocation.
-- One person responsible for engineering and operations.
-- No redundant physical infrastructure.
-
-The environment will grow based on practical requirements, learning objectives, and available resources.
-
-## 5. Engineering Standards
-
-Deblois Tech will:
-
-1. Document system architecture, dependencies, and significant design decisions.
-2. Maintain infrastructure code and technical documentation in Git.
-3. Automate repeatable provisioning and configuration wherever practical.
-4. Apply least privilege and protect credentials, systems, and data.
-5. Test changes before applying them to systems relied upon for real use.
-6. Separate destructive experimentation from operational services.
-7. Maintain backup and recovery procedures appropriate to data importance.
-8. Monitor important systems and document operational procedures.
-9. Keep documentation aligned with deployed infrastructure.
-10. Avoid complexity that does not provide meaningful engineering or operational value.
-
-## 6. Success Criteria
-
-Deblois Tech will demonstrate success through:
-
-- Functioning business and personal services.
-- Documented and understandable infrastructure architecture.
-- Repeatable infrastructure provisioning and configuration.
-- Safe experimentation without unintended operational disruption.
-- Tested backup and recovery of important data.
-- Centralized infrastructure monitoring and troubleshooting.
-- Traceable configuration changes and engineering decisions.
-- Practical experience with technologies and practices used in professional infrastructure and platform engineering.
+Individual additions do not require amendments to this charter unless they materially change the overall mission, scope, or operating model of Deblois Tech.
 
 ---
 
