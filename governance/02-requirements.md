@@ -84,11 +84,14 @@ Requirements do not need to be implemented simultaneously.
 | FR-007 | Support automated Active Directory administration using PowerShell. | Must |
 | FR-008 | Separate standard-user and privileged administrator accounts for operational systems. | Must |
 | FR-009 | Keep existing Microsoft 365 business services operational independently of local infrastructure outages. | Must |
-| FR-025 | Support an operational Active Directory domain for managing real Windows workstations. | Must |
-| FR-026 | Support workstation authentication, configuration policies, and centralized access management. | Should |
-| FR-027 | Support evaluation of Microsoft Intune for device management and compliance. | Could |
-| FR-028 | Support evaluation of hybrid identity integration with Microsoft Entra ID. | Must |
+| FR-025 | Support an operational Active Directory domain for managing real Windows workstations. | Future |
+| FR-026 | Support workstation authentication, configuration policies, and centralized access management. | Could |
+| FR-027 | Support evaluation of Microsoft Intune for device management and compliance. | Future |
+| FR-028 | Support evaluation of hybrid identity integration with Microsoft Entra ID. | Could |
 | FR-029 | Allow identity and Group Policy changes to be tested before deployment to operational systems. | Must |
+| FR-030 | Support administration of Microsoft 365 business users, access, and authentication using capabilities included in the existing license. | Must |
+| FR-031 | Support evaluation of advanced Microsoft Entra identity policies, including Conditional Access, when appropriate licensing becomes available. | Future |
+
 
 Identity design must distinguish between traditional Active Directory domain join, Microsoft Entra join, hybrid join, and Intune enrollment.
 
@@ -191,6 +194,11 @@ This table identifies intended technologies and their expected roles. Final desi
 - One person responsible for engineering and operations.
 - No guaranteed physical redundancy.
 - CPU, storage, networking, and licensing details require further inventory.
+- Microsoft 365 Business Basic (no Teams) is the current cloud subscription.
+- Full Intune and Microsoft Entra ID P1 features are not licensed.
+- Permanent Windows Server deployments require separate licensing.
+- Additional Microsoft licensing is optional and must be justified.
+
 
 ## 8. Requirements Verification
 
