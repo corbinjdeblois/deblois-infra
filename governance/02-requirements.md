@@ -214,14 +214,6 @@ Examples:
 
 Detailed verification procedures will be defined in the verification plan.
 
-## 9. Document Maintenance
-
-New ideas and potential features will be tracked through GitHub Issues.
-
-Approved requirements will be added to this specification as needed.
-
-Architecture, implementation progress, and operational procedures will be maintained separately.
-
 ---
 
 **Document Maintenance**
