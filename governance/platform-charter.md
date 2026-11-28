@@ -1,196 +1,112 @@
 # Deblois Tech — Infrastructure & Platform Charter
 
-**Version:** 0.1 
-**Status:** DRAFT
+**Version:** 0.2  
 **Date:** November 28, 2026  
+**Owner:** Deblois Tech
 
 ---
 
-## 1. Executive Summary
+## 1. Purpose
 
-Deblois Tech will establish and operate a hybrid technology environment consisting of:
+Deblois Tech will develop and maintain a secure, documented, and increasingly automated IT environment serving two purposes:
 
-1. **An Engineering Laboratory:** A controlled environment for infrastructure engineering, software development, automation, systems administration, and technical experimentation.
-2. **Internal Business Infrastructure:** Technology services supporting the actual operations of Deblois Tech.
+- **Engineering Lab (LAB):** A place to learn, experiment, develop, and test infrastructure technologies using real-world engineering practices.
+- **Business Infrastructure (BIZ-PROD):** Reliable technology services supporting Deblois Tech's internal business operations.
 
-The program will adopt professional infrastructure and platform engineering practices, including architecture governance, infrastructure as code, identity management, network security, automated testing, monitoring, change management, and disaster recovery.
+The objective is to build useful infrastructure while developing practical skills in systems administration, networking, automation, cloud infrastructure, and platform engineering.
 
-The engineering laboratory will support learning, proof-of-concept development, and validation of technologies before their potential introduction into the business environment.
+## 2. Objectives
 
-Initially, all business infrastructure will serve Deblois Tech's internal operations only. 
+Deblois Tech aims to:
 
-## 2. Mission
+1. **Build useful infrastructure:** Host applications and services such as Jellyfin, Immich, network storage, and internal business tools.
+2. **Develop enterprise infrastructure skills:** Work with virtualization, Windows Server, Active Directory, Linux, networking, and cloud services.
+3. **Automate infrastructure:** Use PowerShell, Python, Ansible, Terraform, and CI/CD to reduce repetitive administration.
+4. **Build toward platform engineering:** Develop standardized deployments, configuration management, monitoring, and eventually self-service infrastructure.
+5. **Operate responsibly:** Apply appropriate security, documentation, backup, and recovery practices.
+6. **Maintain an extensible environment:** Design systems that can evolve as requirements, hardware, and experience change.
 
-Design, build, secure, automate, and operate a reliable technology foundation for Deblois Tech while developing reusable infrastructure engineering capabilities and maintaining a controlled environment for technical experimentation.
+## 3. Operating Environments
 
-## 3. Business Objectives
+### Engineering Lab — LAB
 
-| ID | Objective |
-|---|---|
-| OBJ-001 | Establish a documented, secure infrastructure architecture supporting laboratory and business workloads. |
-| OBJ-002 | Maintain dependable core business technology services, including domain, email, and identity. |
-| OBJ-003 | Build a flexible virtualization and networking environment for experimentation. |
-| OBJ-004 | Deploy useful internal and personal services, including Jellyfin, Immich, storage, and monitoring. |
-| OBJ-005 | Develop enterprise infrastructure management skills using Windows, Linux, AD DS, PowerShell, and cloud services. |
-| OBJ-006 | Implement reusable automation using Ansible, Terraform, Python, and CI/CD. |
-| OBJ-007 | Introduce standardized, self-service infrastructure provisioning capabilities. |
-| OBJ-008 | Establish security, operational readiness, backup, recovery, and change-control practices appropriate to each environment. |
-| OBJ-009 | Maintain traceable technical documentation and version-controlled infrastructure definitions. |
-| OBJ-010 | Develop a sustainable infrastructure platform that can evolve as business requirements change. |
+The LAB environment is intended for development, experimentation, and learning.
 
-## 4. Operating Model
+Systems may be rebuilt, modified, or intentionally disrupted for testing.
 
-### 4.1 Engineering Laboratory — LAB
+Experimental services must not unintentionally affect business operations or the home network.
 
-The LAB environment supports experimentation, development, learning, and controlled failure testing.
+### Business Infrastructure — BIZ-PROD
 
-Expected workloads include:
+BIZ-PROD supports actual Deblois Tech operations, including:
 
-- Proxmox virtualization.
-- Windows Server and Active Directory test domains.
-- Linux administration.
-- Docker and Kubernetes experiments.
-- Jellyfin and personal media services.
-- Immich proof-of-concept environments.
-- Ansible, Terraform, Python, and PowerShell automation.
-- Monitoring, networking, and storage experiments.
-- Internal platform prototypes.
+- Business domain and DNS.
+- Microsoft 365 and Microsoft Entra ID.
+- Business email.
+- Future internal business applications and websites.
 
-LAB systems are considered non-production unless formally reclassified.
+Business services require appropriate security, access controls, and recovery procedures.
 
-Disruption, rebuilding, and controlled failures are acceptable when they do not affect protected business services, other home devices, or irreplaceable data.
+LAB and BIZ-PROD will remain logically separated. Production systems must not depend on experimental infrastructure without an intentional design decision.
 
-### 4.2 Business Infrastructure — BIZ-PROD
+Personal services containing valuable data, such as photo libraries, require appropriate protection even when hosted in LAB.
 
-BIZ-PROD supports the actual operations of Deblois Tech.
+## 4. Scope and Constraints
 
-The initial scope includes:
+### In Scope
 
-- Business domain and DNS management.
-- Existing Microsoft 365 business services.
-- Microsoft Entra ID and business account administration.
-- Business email and associated identity services.
-- Future internal business applications and websites, subject to requirements approval.
+Virtualization, networking, operating systems, identity management, application hosting, storage, automation, monitoring, security, backups, and selected cloud integrations.
 
-BIZ-PROD must have appropriate access controls, change procedures, data protection, backup requirements, and operational documentation.
+### Out of Scope
 
-Business-critical services must not depend on experimental laboratory systems without an approved design and documented risk acceptance.
+External customer infrastructure, managed services for third parties, guaranteed high availability, and unnecessary hardware purchases.
 
-### 4.3 Environment Separation
-
-LAB and BIZ-PROD will have separately documented security and administrative boundaries.
-
-Where shared physical resources are unavoidable, risks and limitations must be explicitly documented.
-
-Network segmentation, identity separation, access management, credential handling, and data flows will be specified during architecture design.
-
-Production credentials, sensitive business information, and live business resources must not be exposed to uncontrolled laboratory automation.
-
-## 5. Program Scope
-
-**In scope:** Internal business infrastructure, virtualization, networking, identity, storage, application hosting, monitoring, automation, backup and recovery, infrastructure documentation, CI/CD, and selected cloud integrations.
-
-**Out of scope initially:** External customer services, production customer workloads, regulated client data processing, public access to infrastructure administration, guaranteed high availability, and unnecessary hardware acquisitions.
-
-Future expansion will require review of security, operational, legal, and financial requirements.
-
-## 6. Existing Technical Constraints
+### Current Constraints
 
 - One existing gaming PC with approximately 32 GB RAM.
-- Residential networking and internet connectivity.
-- Limited initial hardware expenditure.
-- Upcoming physical relocation.
-- Existing Microsoft business tenant and business domain.
-- One engineer responsible for initial design, implementation, and operations.
-- No assumption of redundant physical compute, networking, or storage.
+- Residential internet and networking equipment.
+- Limited initial hardware budget.
+- Upcoming relocation.
+- Existing Microsoft business tenant and domain.
+- One person responsible for engineering and operations.
 
-Detailed inventory and capacity assessments remain outstanding.
+Infrastructure will be designed around available resources, with expansion driven by actual requirements.
 
-## 7. Engineering Principles
+## 5. Engineering Standards
 
-Deblois Tech will adopt the following principles:
+Deblois Tech will follow these principles:
 
-1. Security by design and least privilege.
-2. Clear separation between development and business production environments.
-3. Infrastructure as code for repeatable configurations.
-4. Version-controlled architecture and documentation.
-5. Risk-based change management and automated validation.
-6. Standardized, maintainable deployment patterns.
-7. Monitoring and operational ownership for deployed services.
-8. Defined backup and recovery requirements for persistent data.
-9. Traceability from requirement to design, implementation, and test evidence.
-10. Incremental delivery with documented architectural decisions.
+1. **Document important decisions:** Maintain architecture diagrams, technical documentation, and Architecture Decision Records (ADRs) when warranted.
+2. **Use version control:** Store infrastructure code and relevant documentation in Git.
+3. **Automate repeatable work:** Prefer configuration management and infrastructure as code over repetitive manual administration.
+4. **Design for security:** Apply least privilege, protect credentials, and maintain appropriate network and identity separation.
+5. **Test changes:** Validate configurations and deployments before relying on them.
+6. **Plan for failure:** Maintain backups and tested recovery procedures for important systems and data.
+7. **Keep documentation accurate:** Update technical documentation alongside meaningful infrastructure changes.
+8. **Avoid unnecessary complexity:** Introduce technologies when they provide learning value or solve an actual problem.
 
-## 8. Success Criteria
+## 6. Success Criteria
 
-Success will be assessed through demonstrable evidence, including:
+Deblois Tech will be considered successful as its infrastructure evolves when:
 
-- Approved, maintained architecture documents.
-- Current infrastructure and service inventories.
-- Documented service classification and ownership.
-- Appropriate separation of laboratory and production operations.
-- Version-controlled infrastructure definitions.
-- Tested automated provisioning and configuration workflows.
-- Monitoring and operational procedures for important services.
-- Verified recovery procedures for protected data.
-- Traceability between technical requirements and implemented controls.
+- Systems and their dependencies are documented and understood.
+- Infrastructure can be deployed and configured repeatably.
+- LAB experiments do not unintentionally disrupt business operations.
+- Important data can be recovered following a failure.
+- Infrastructure health can be monitored and problems investigated.
+- Changes are traceable through version control.
+- The environment remains maintainable and can grow without unnecessary redesign.
 
-Service-specific availability targets, recovery objectives, and security requirements will be established in DTE-002.
-
-## 9. Key Risks
-
-| ID | Risk | Treatment |
-|---|---|---|
-| RISK-001 | Single-host failure disrupts multiple services | Recovery design and independent backups |
-| RISK-002 | Lab changes affect business operations | Explicit environment isolation |
-| RISK-003 | Business credentials exposed during experimentation | Separate credentials, controlled secrets and permissions |
-| RISK-004 | Loss of personal or business data | Data classification and tested recovery |
-| RISK-005 | Capacity exhaustion | Resource allocation and monitoring |
-| RISK-006 | Hardware relocation disrupts services | Portable design and relocation runbook |
-| RISK-007 | Unnecessary technical complexity | Requirements-driven technology selection |
-
-## 10. Governance and Change Management
-
-Significant architecture decisions will be recorded in Architecture Decision Records.
-
-Substantial proposed changes may require an RFC, security assessment, and implementation plan.
-
-Infrastructure code and technical documentation will be maintained in version control.
-
-LAB and BIZ-PROD changes will follow risk-appropriate validation, approval, implementation, and recovery procedures.
-
-The project owner may approve changes but must not represent self-review as independent technical approval.
-
-## 11. Delivery Strategy
-
-The program will progress through:
-
-**Phase 0:** Governance, requirements, asset discovery, architecture, and design.
-
-**Phase 1:** Hypervisor, networking, security boundaries, and foundational operating systems.
-
-**Phase 2:** Identity, storage, and useful applications.
-
-**Phase 3:** Infrastructure automation and configuration management.
-
-**Phase 4:** CI/CD, monitoring, internal platform services, and standardized deployment workflows.
-
-**Phase 5:** Advanced orchestration, GitOps, resilience testing, and controlled business integration.
-
-Implementation will be incremental and informed by operational priorities.
-
-## 12. Approval Record
-
-| Decision | Status |
-|---|---|
-| Hybrid engineering lab and internal business model | Confirmed November 28, 2026 |
-| No external customer infrastructure initially | Confirmed November 28, 2026 |
-| Detailed business service scope | Pending |
-| Quantitative operational requirements | Pending DTE-002 |
-| Final charter approval | Pending |
-
-**Next deliverable:** DTE-002 — Infrastructure Requirements Specification.
+Success will be demonstrated through working infrastructure, documented configurations, tested automation, and verified recovery procedures.
 
 ---
 
-*End of DTE-001, Draft v0.2*
+**Document Maintenance**
+
+This charter defines the long-term purpose and operating principles of Deblois Tech. It should be reviewed annually or when the business scope or operating model materially changes.
+
+Detailed architecture, technical requirements, implementation tasks, and project progress are maintained separately.
+
+---
+
+*End of DTE-001 v0.2
