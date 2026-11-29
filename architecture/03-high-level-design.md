@@ -1,6 +1,7 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 0.5.1**Date:** November 29, 2026**Parent:** DTE-002 — Infrastructure Requirements Specification
+**Version:** 0.6
+**Date:** November 29, 2026
 
 * * *
 
@@ -29,30 +30,14 @@ CORE workloads will normally be placed on the primary host, and SANDBOX workload
 
 ### 2.1 Physical Infrastructure Architecture
 
-    flowchart TB
-        CLOUD["Microsoft 365 Business Basic / Entra ID Free"]
-        INTERNET["Internet"]
-        FIREWALL["Router / Firewall"]
-    
-        subgraph SITE["Deblois Tech - Physical Infrastructure"]
-            L3["L3-Capable Managed Switch"]
-            L2["L2 Access Switch"]
-            PRIMARY["Primary Bare-Metal Computer / Proxmox"]
-            ADDITIONAL["Optional Additional Computers / n Nodes"]
-            GAMING["Windows Gaming PC / If Separate"]
-            DEVICES["Other Home Devices"]
-            BACKUP["Independent Backup Storage / Planned"]
-        end
-    
-        CLOUD --- INTERNET
-        INTERNET --> FIREWALL
-        FIREWALL -->|"VLAN Trunk"| L3
-        L3 -->|"Host VLAN Trunk"| PRIMARY
-        L3 -->|"VLAN Trunk"| L2
-        L2 -->|"Wired Host Connections"| ADDITIONAL
-        L2 -->|"Residential VLAN"| GAMING
-        L2 -->|"Residential VLAN"| DEVICES
-        L3 -->|"Controlled Access"| BACKUP
+    flowchart TD
+        cloud["Microsoft 365 and Entra ID"] --- wan["Internet"]
+        wan --- edge["Residential router and policy firewall"]
+        edge --- net["Switching with VLAN support"]
+        net --- main["Main PC / primary Proxmox host"]
+        net -.- extra["0 to n additional wired hosts"]
+        net --- home["Residential devices"]
+        net -.- backup["Independent backup target if network-attached"]
 
 **Physical design notes:**
 
@@ -65,30 +50,18 @@ CORE workloads will normally be placed on the primary host, and SANDBOX workload
 
 ### 2.2 Logical Proxmox Environment and Workloads
 
-    flowchart TB
-        NETWORK["Managed Network / Management and Workload VLANs"]
-    
-        subgraph COMPUTE["Proxmox - Standalone or Optional Shared Cluster"]
-            PRIMARY["Primary Host / pve-01"]
-            NODES["Additional Hosts / n >= 0"]
-            CONTROL["Shared Cluster Management and Quorum / If Enabled"]
-        end
-    
-        subgraph WORKLOADS["Logical Workload Zones - Variable VM and Service Counts"]
-            CORE["CORE / Operational VMs and Containers"]
-            SANDBOX["SANDBOX / Experimental VMs and Containers"]
-            LAB["Isolated Lab / Optional Disconnected Networks"]
-        end
-    
-        NETWORK --> PRIMARY
-        NETWORK -.->|"When deployed"| NODES
-        PRIMARY -.-> CONTROL
-        NODES -.-> CONTROL
-        PRIMARY -->|"Preferred placement"| CORE
-        NODES -->|"Preferred placement"| SANDBOX
-        PRIMARY -.->|"Allowed if isolated"| SANDBOX
-        NODES -.->|"Allowed if approved"| CORE
-        SANDBOX -.-> LAB
+    flowchart TD
+        main["Main PC / 1 primary host"] --> placement["Workload placement on eligible hosts"]
+        extra["Additional hosts / 0 to n"] -.-> placement
+        placement --> core["CORE VMs / variable count"]
+        placement --> lab["SANDBOX VMs / variable count"]
+        core --> apps["Private services / native or containerized"]
+        lab --> tests["Test services and disposable environments"]
+        apps --> data["Persistent CORE data"]
+        data --> backup["Independent recovery copy"]
+        tests -.-> isolated["Optional lab network without uplink"]
+
+The host arrows show eligible placement. With only the main PC, both guest groups can run there. Each VM runs on one host at a time. A VM may run several services, and one application may depend on several VMs or containers. The inventory records actual placement and dependencies.
 
 **The workload boxes represent groups, not specific VM counts.** The number and type of VMs, containers, and applications can change without rewriting the architecture. For example, CORE might run media, photos, and internal tools; SANDBOX might run AD test domains, Windows/Linux VMs, and automation experiments. These are examples, not an exhaustive or fixed deployment list.
 
@@ -182,7 +155,7 @@ Proxmox VE is the proposed hypervisor for physical compute hosts. The environmen
 | Virtual machines / containers | CORE and SANDBOX workloads | Variable, limited by available resources |
 | Hosted applications / services | Personal, business, and experimental capabilities | Variable, driven by requirements |
 
-The existing approximately 32 GB gaming PC is the current primary-host candidate. One or two older laptops with approximately 16 GB RAM and 500 GB–1 TB storage each may serve as early additional nodes, but **they do not impose a maximum node count**. Actual hardware eligibility remains unverified.
+The existing approximately 32 GB gaming PC is the current primary-host candidate. Available older laptops are candidates for additional nodes. Actual hardware eligibility remains unverified.
 
 The environment may remain standalone until cluster membership is beneficial and technically sound. If clustering is enabled, host names, quorum design, and membership will be documented in low-level design and inventory rather than fixed by this HLD.
 
@@ -205,7 +178,17 @@ The number of VMs or application instances is not predetermined. Placement and r
 
 A shared Proxmox cluster is one administrative failure domain. CORE-impacting changes to the cluster require controlled validation; destructive infrastructure experiments use a separate lab. Local VM storage is acceptable initially, and no HA, shared storage, Ceph, or live migration capability is assumed without design and verification.
 
-### 4.4 Environment Classification
+### 4.4 Scaling decisions
+
+| Observed need | Architecture response | Decision criteria |
+| --- | --- | --- |
+| A new service fits an existing VM | Add the application or container in its existing zone | Compatible privileges, maintenance windows, resource headroom, and recovery needs |
+| A workload needs a separate OS, privilege boundary, or update schedule | Place a new VM on an eligible host | The guest fits after reserving resources for CORE and the hypervisor |
+| Experimental load competes with operational services | Limit or stop experimental guests, then consider a qualified additional host | Measure memory pressure, CPU contention, disk latency, and free storage during normal CORE use |
+| Several hosts need common administration | Evaluate clustering for eligible hosts | Review management connectivity, quorum, maintenance behaviour, and recovery |
+| Photo or media growth exceeds disk capacity | Expand primary storage and size the independent backup target alongside it | Check growth rate, backup duration, and time to restore required data |
+
+### 4.5 Environment Classification
 
 CORE and SANDBOX classify workloads by purpose, data importance, and allowed access. They do not correspond to one fixed physical host, one VM, or a required VM count. Workloads can be added, removed, or promoted without changing this architecture, provided isolation, resource, and operational requirements remain satisfied.
 
@@ -232,6 +215,8 @@ The local infrastructure must not become a required dependency for normal Micros
 Advanced Microsoft Entra licensing features and full Microsoft Intune management are not included in the current subscription.
 
 These capabilities may be introduced later when justified.
+
+Use separate daily-use and privileged accounts. Enable MFA for business access where supported and scope service accounts to their assigned tasks. Keep a cloud-managed administrative recovery path independent of the home lab.
 
 ### 5.2 Active Directory Laboratory
 
@@ -279,7 +264,12 @@ Windows endpoint management will initially be explored through Active Directory 
 
 Operational endpoint management may later use appropriately licensed Active Directory, Microsoft Entra, or Intune capabilities.
 
-Microsoft Entra join, Active Directory domain join, hybrid join, and Intune enrollment are distinct capabilities and will be evaluated separately.
+| Device relationship | Role in this design |
+| --- | --- |
+| AD domain join | A Windows workstation uses local AD for computer identity and Group Policy. Test first in SANDBOX. |
+| Microsoft Entra join | The device joins the cloud directory and users sign in with their organizational identity. |
+| Hybrid join | A domain-joined device also has a device identity in Entra. Evaluate for an approved operational AD design. |
+| Intune enrollment | Establishes device management for policy and compliance. Evaluate enrollment and licensing separately from device join. |
 
 Advanced endpoint management is not a dependency of the initial infrastructure.
 
@@ -334,6 +324,8 @@ Storage technology, capacity, disk configuration, and performance requirements w
 
 ### 7.2 Backup and Recovery
 
+For each important CORE service, record the maximum tolerable data loss (RPO) and outage duration (RTO). For Immich, protect the original photos, database, and configuration together. An isolated restore should demonstrate that a user can find and open an original photo. Record the recovered data date and elapsed recovery time against the agreed targets.
+
 Important CORE data must be recoverable independently of the primary virtualization host and storage.
 
 The architecture will support:
@@ -367,7 +359,7 @@ Infrastructure configuration and administration will progressively adopt automat
 
 Automation will initially be developed and tested within SANDBOX.
 
-Approved configurations and automation may then be deployed to operational systems.
+Test repeated configuration runs against SANDBOX targets and inspect the second run for unintended changes. Use separate target inventories, execution credentials, and provisioning state for each environment. Deploy reviewed configurations to CORE with a recorded change and rollback path.
 
 Secrets and sensitive authentication material must remain outside version-controlled source files.
 
@@ -468,7 +460,7 @@ Decisions remain proposed until hardware and network capabilities are verified.
 ### 10.2 Current Constraints
 
 * One known physical gaming PC with approximately 32 GB RAM.
-* One or two older laptops are currently candidate additional nodes (approximately 16 GB RAM and 500 GB–1 TB storage each); further nodes may be added later. Hardware qualification is pending, and laptop nodes are intended to remain powered on.
+* Older laptops are available for assessment. Their usable capacity, wired connectivity, and suitability for continuous operation remain open.
 * Limited initial hardware budget.
 * Existing residential networking infrastructure.
 * Microsoft 365 Business Basic (no Teams) subscription.
@@ -488,7 +480,31 @@ Decisions remain proposed until hardware and network capabilities are verified.
 7. **Remote access:** Which authenticated and encrypted access solution should be adopted?
 8. **Identity and monitoring:** What are the long-term needs for operational AD, licensing, service monitoring, and alerts?
 
-These questions will be resolved during architecture review and low-level design. Physical inventory and running service counts are maintained separately from this HLD.
+Resolve the primary host choice and confirm that the available equipment can enforce the proposed isolation before approving the initial build scope. Physical inventory and running service counts are maintained separately from this HLD.
+
+## 12. Requirements and design review
+
+| Requirement IDs (Specification v0.3) | Architecture coverage |
+| --- | --- |
+| FR-001–005, FR-032 | Sections 2–4 define compute placement, controlled access, inventory, isolation, and optional multi-host management. |
+| FR-006–009, FR-025–031 | Section 5 separates test AD, future operational identity, and the existing cloud tenant. Section 9 covers testing and promotion. |
+| FR-010–014 | Sections 6–7 cover private applications, persistent data, and independent recovery. |
+| FR-015–021 | Sections 6, 8, and 9 cover containers, repeatable configuration, provisioning, validation, and future platform capabilities. |
+| FR-022–024 | Sections 7–9 cover monitoring, restoration, controlled change, and rollback. |
+| NFR-001–005 | Sections 3, 5, and 8 define network boundaries, privileged access, authentication, and secret handling. |
+| NFR-006–011 | Sections 2, 4, and 7–9 address shared failure domains, recovery objectives, restore testing, repeatability, and change records. |
+| NFR-012–014 | Sections 4, 7, 8, and 10 address capacity, cost, and relocation. Preserve rebuild instructions, versioned configuration, and an independently accessible recovery copy during a move. |
+
+Requirements retain the priorities in Document 02. Review the initial single-host design on its own merits. Evaluate each optional capability when it enters scope.
+
+| Next lifecycle document | Decisions or evidence to carry forward |
+| --- | --- |
+| 04 · Detailed Technical Design | Hardware inventory, host role, guest sizing, VLANs and allowed flows, identity model, storage layout, and per-service recovery targets |
+| 05 · Security & Risk Assessment | Shared-host contention and failure, isolation failures, privileged access, backup loss, and any proposed tenant integration |
+| 06 · Implementation Plan | Dependency order for the selected scope, change checkpoints, and rollback steps |
+| 07 · Verification & Acceptance Plan | Map in-scope requirements to checks for isolation, cloud access during local outage, repeatable configuration, and timed restore. Include distributed placement only if multi-host management is adopted. |
+
+At the ready-to-build review, confirm the selected requirements, detailed design, risks, and acceptance criteria together. Implementation follows that review. Operations maintains the inventory, monitors capacity, tests recovery, and feeds measured changes back into the design.
 
 * * *
 
