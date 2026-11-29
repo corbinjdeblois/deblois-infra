@@ -2,7 +2,6 @@
 
 **Version:** 0.3
 **Date:** November 28, 2026  
-**Owner:** Deblois Tech
 
 ---
 

@@ -1,6 +1,8 @@
 # Deblois Tech — Infrastructure Requirements Specification
 
-**Version:** 0.3**Date:** November 29, 2026**Parent:** Charter
+**Version:** 0.3
+**Date:** November 29, 2026
+**Parent:** Charter
 
 * * *
 
