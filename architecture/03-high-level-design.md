@@ -1,6 +1,6 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 0.6
+**Version:** 0.7
 **Date:** November 29, 2026
 **Parent:** Requirements
 
@@ -29,50 +29,70 @@ The architecture does **not** prescribe a fixed number of nodes, VMs, containers
 
 CORE workloads will normally be placed on the primary host, and SANDBOX workloads on additional hosts when available. Workload placement is a preference, not an absolute host-to-environment mapping. **CORE and SANDBOX are separated through network and access policies**, not by cluster membership alone. In a shared cluster, all nodes participate in the same management and quorum domain.
 
-### 2.1 Physical Infrastructure Architecture
+### 2.1 Physical infrastructure — what plugs into what
+
+Proposed home wiring. Solid lines show the preferred wired layout. Dotted lines show optional equipment, wireless access, or an off-site service. The existing gaming PC (about 32 GB RAM) is the candidate primary server. Confirm the ISP handoff, router features, and available switch ports during inventory.
 
 ```mermaid
 flowchart TD
-    cloud["Microsoft 365 and Entra ID"] --- wan["Internet"]
-    wan --- edge["Residential router and policy firewall"]
-    edge --- net["Switching with VLAN support"]
-    net --- main["Main PC / primary Proxmox host"]
-    net -.- extra["0 to n additional wired hosts"]
-    net --- home["Residential devices"]
-    net -.- backup["Independent backup target if network-attached"]
+    cloud["Microsoft 365 and Entra ID"] -.- inet["Internet"]
+    inet --- isp["ISP handoff: modem or fibre ONT"]
+    isp ---|WAN| gw["Home gateway: router and firewall"]
+    gw ---|LAN trunk| sw["Managed L2 switch"]
+    sw ---|Host trunk| main["Main PC: Proxmox server"]
+    sw ---|Residential access port| desk["Wired personal computer"]
+    sw -.-|Wired uplink| ap["Separate Wi-Fi AP if needed"]
+    sw -.-|Trunk when more ports are needed| ext["Additional managed switch"]
+    ext -.-|Host trunks| nodes["Additional Proxmox hosts: 0 to n"]
+    ap -.- wifi["Wireless household clients"]
 ```
 
-**Physical design notes:**
+- **Gateway.** Use one gateway for WAN routing and inter-VLAN firewall policy. Reuse the existing router if it supports VLAN interfaces and rules between them. Otherwise, use a separate physical firewall appliance upstream of the switch. Keeping the gateway outside Proxmox lets household internet continue during host maintenance. An ISP modem/router may combine the first two on-site roles. If adding an appliance behind an ISP gateway, confirm bridge or passthrough support during detailed design.
+- **Switches and hosts.** Start with one managed 802.1Q L2 switch. Plug each server into its own switch port and carry only its required VLANs. Additional hosts can plug straight into the first switch. Add a second switch for port count or cable location. An existing L3 switch can serve in L2 mode with the firewall retaining the VLAN gateways.
+- **Wi-Fi and personal devices.** Use the gateway’s built-in Wi-Fi and spare LAN ports if they can place clients on Residential. A separate AP plugs into the switch for coverage or SSID-to-VLAN mapping. One residential SSID can use an access port. Multiple VLAN-backed SSIDs use a trunk. The AP bridges clients onto their assigned network, and the firewall controls routed access between zones.
+- **Backup attachment.** Select an independent recovery target in detailed design. A network target connects to a controlled switch port. A removable backup drive attaches to the system writing the backup. Both are subject to the restore requirements in Section 7.
 
-* Every Proxmox node is a separate bare-metal computer. The **additional-host box represents zero or more separate computers**, each with its own network connection.
-* The existing approximately 32 GB gaming PC may become `pve-01`. A separate Windows gaming workstation is shown only as a possible endpoint, not a confirmed second computer.
-* The currently available older laptops are candidate additional hosts; future node types and the total node count remain open.
-* Cluster-capable nodes require qualified hardware, stable wired networking, adequate cooling, reliable power, and suitable storage.
-* L2 and L3 describe switching capabilities; separate switches are not mandatory if existing equipment supports the required functions. The firewall is the proposed inter-VLAN security enforcement point.
-* Backup data must be independently recoverable from the primary virtualization and storage infrastructure.
+### 2.2 Logical architecture — what runs where
 
-### 2.2 Logical Proxmox Environment and Workloads
+The outer box represents one physical machine. Read it as the main PC on day one. Repeat the same pattern on any eligible additional host, connecting only the zones its workloads require. VLAN names are design labels. Numeric IDs and subnets belong in Document 04.
 
 ```mermaid
-flowchart TD
-    main["Main PC / 1 primary host"] --> placement["Workload placement on eligible hosts"]
-    extra["Additional hosts / 0 to n"] -.-> placement
-    placement --> core["CORE VMs / variable count"]
-    placement --> lab["SANDBOX VMs / variable count"]
-    core --> apps["Private services / native or containerized"]
-    lab --> tests["Test services and disposable environments"]
-    apps --> data["Persistent CORE data"]
-    data --> backup["Independent recovery copy"]
-    tests -.-> isolated["Optional lab network without uplink"]
+flowchart TB
+    subgraph network["Physical network outside Proxmox"]
+        client["Residential VLAN: personal devices and Wi-Fi"]
+        fw["Gateway: inter-VLAN firewall policy"]
+        sw["Managed switch: VLAN transport"]
+        client --- sw
+        sw ---|Gateway trunk| fw
+    end
+    subgraph host["Bare-metal Proxmox host: repeat per eligible machine"]
+        br["Physical NIC and VLAN-aware virtual bridge"]
+        subgraph mgmt["Management VLAN"]
+            admin["Proxmox management interface"]
+        end
+        subgraph core["CORE VLAN"]
+            corevm["Operational Windows or Linux VMs"]
+            coreapps["Private services and containers"]
+            corevm --- coreapps
+        end
+        subgraph sandbox["SANDBOX VLAN"]
+            labvm["Disposable Windows or Linux VMs"]
+            labapps["Test AD, containers and experiments"]
+            labvm --- labapps
+        end
+        subgraph offline["Optional isolated lab: no uplink"]
+            localbr["Internal virtual bridge"]
+            test["Isolated test VMs"]
+            localbr --- test
+        end
+        br --- admin
+        br --- corevm
+        br --- labvm
+    end
+    sw ---|Selected tagged VLANs| br
 ```
 
-The host arrows show eligible placement. With only the main PC, both guest groups can run there. Each VM runs on one host at a time. A VM may run several services, and one application may depend on several VMs or containers. The inventory records actual placement and dependencies.
-
-**The workload boxes represent groups, not specific VM counts.** The number and type of VMs, containers, and applications can change without rewriting the architecture. For example, CORE might run media, photos, and internal tools; SANDBOX might run AD test domains, Windows/Linux VMs, and automation experiments. These are examples, not an exhaustive or fixed deployment list.
-
-Each VM is assigned to an appropriate network zone. VLAN-aware Proxmox bridges and firewall policies enforce separation; particularly disruptive experiments may use isolated virtual networks with no physical uplink.
-
-A shared cluster provides centralized management of distinct hosts. It does not combine all host RAM/CPU into one larger VM, automatically share storage, or provide failover without additional design.
+**Placement and access.** Each VM runs on one host. A zone can span several hosts, and a VM can run several applications or containers. The diagram shows possible attachments. Guest counts can vary independently in each zone. Residential clients reach approved CORE services through the firewall. Only authorized admin devices or VPN sessions may reach Management. SANDBOX guests use their own identity and DNS. The isolated bridge has no physical uplink or routed path to the household network.
 
 ### 2.3 Cluster Operations and Failure Boundaries
 
