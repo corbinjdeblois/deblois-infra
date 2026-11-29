@@ -1,8 +1,6 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 0.5
-**Date:** November 29, 2026
-**Parent:** Requirements
+**Version:** 0.5**Date:** November 29, 2026**Parent:** DTE-002 — Infrastructure Requirements Specification
 
 * * *
 
