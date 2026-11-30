@@ -4,7 +4,6 @@
 **Version:** 1.0 (design baseline; pending parent reconciliation and readiness review)  
 **Date:** November 30, 2026  
 **Parent documents:** Project Charter v0.3; Requirements Specification v0.3; High-Level Architecture Design v0.7  
-**Classification:** PRIVATE — operational design master; do not publish this copy.
 
 ---
 
