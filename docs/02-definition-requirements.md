@@ -1,8 +1,8 @@
 # Deblois Tech — Infrastructure Requirements Specification
 
-**Version:** 0.3
-**Date:** November 29, 2026
-**Parent:** Charter
+**Version:** 0.4
+**Date:** November 30, 2026
+**Parent:** [Charter v0.4](01-definition-charter.md)
 
 * * *
 
@@ -27,8 +27,7 @@ Planned capabilities:
 * Microsoft 365 business identity, email, and productivity.
 * Active Directory and Windows workstation management.
 * Microsoft Entra ID and hybrid identity integration.
-* Private media streaming.
-* Personal photo backup and management.
+* Authenticated media streaming, including internet access for authorized users.
 * Persistent storage and backups.
 * Hosting of internal applications.
 
@@ -49,7 +48,7 @@ Areas of development include:
 
 SANDBOX systems may be temporary and disposable.
 
-Experimental activities must not interfere with CORE services.
+Experimental activities must be isolated from CORE where practical. Scoped testing in the operational identity domain is permitted under controlled permissions; destructive or domain-wide experiments require an isolated environment.
 
 Both environments may share physical hardware.
 
@@ -60,9 +59,10 @@ Both environments may share physical hardware.
 | Must | Required for the relevant capability to be considered complete. |
 | Should | Important but can be implemented later. |
 | Could | Optional enhancement. |
-| Future | Long-term objective. |
+| Future | Long-term objective, not required for initial operational acceptance. |
+| Retired | Removed from scope; identifier reserved for traceability. |
 
-Requirements do not need to be implemented simultaneously.
+Priority describes the importance of a capability, not its deployment order. Must requirements may belong to later implementation scope and do not all need to be delivered simultaneously. The Implementation Plan will define scope and sequencing based on dependencies, capacity, licensing, and risk; the Verification and Acceptance Plan will define evidence for each in-scope requirement.
 
 ## 4. Functional Requirements
 
@@ -72,7 +72,7 @@ Requirements do not need to be implemented simultaneously.
 | --- | --- | --- |
 | FR-001 | Support multiple Windows and Linux virtual machines. | Must |
 | FR-002 | Provide controlled networking between infrastructure components. | Must |
-| FR-003 | Isolate SANDBOX networking, DNS, and identity services from CORE. | Must |
+| FR-003 | Isolate SANDBOX networks and experimental DNS/identity services from CORE by default. Permit narrowly scoped access to operational AD/DNS for authorized pilot objects; isolate destructive identity, DNS, and network experiments. | Must |
 | FR-004 | Maintain an inventory of infrastructure systems, IP addresses, and dependencies. | Must |
 | FR-005 | Provide secure remote administration of infrastructure systems. | Must |
 | FR-032 | Support optional expansion to multiple virtualization hosts with centralized management of eligible workloads. | Could |
@@ -85,11 +85,11 @@ Requirements do not need to be implemented simultaneously.
 | FR-007 | Support automated Active Directory administration using PowerShell. | Must |
 | FR-008 | Separate standard-user and privileged administrator accounts for operational systems. | Must |
 | FR-009 | Keep existing Microsoft 365 business services operational independently of local infrastructure outages. | Must |
-| FR-025 | Support an operational Active Directory domain for managing real Windows workstations. | Future |
-| FR-026 | Support workstation authentication, configuration policies, and centralized access management. | Could |
-| FR-027 | Support evaluation of Microsoft Intune for device management and compliance. | Future |
-| FR-028 | Support evaluation of hybrid identity integration with Microsoft Entra ID. | Could |
-| FR-029 | Allow identity and Group Policy changes to be tested before deployment to operational systems. | Must |
+| FR-025 | Support one permanent operational Active Directory domain for managing real Windows workstations. | Must |
+| FR-026 | Support workstation authentication, configuration policies, and centralized access management. | Must |
+| FR-027 | Support future evaluation of Microsoft Intune for Windows and mobile device management and compliance, subject to licensing. | Future |
+| FR-028 | Support operational hybrid identity integration with Microsoft Entra ID, including scoped user synchronization and hybrid Windows device identity, subject to compatibility and licensing. Preserve cloud authentication and recovery independence. | Must |
+| FR-029 | Support controlled identity and Group Policy pilot testing with scoped accounts, computers, and OUs; use isolated temporary domains for destructive or domain-wide experiments. | Must |
 | FR-030 | Support administration of Microsoft 365 business users, access, and authentication using capabilities included in the existing license. | Must |
 | FR-031 | Support evaluation of advanced Microsoft Entra identity policies, including Conditional Access, when appropriate licensing becomes available. | Future |
 
@@ -99,23 +99,23 @@ Identity design must distinguish between traditional Active Directory domain joi
 
 | ID  | Requirement | Priority |
 | --- | --- | --- |
-| FR-010 | Provide private media streaming for authorized users. | Should |
-| FR-011 | Provide private photo backup, organization, and retrieval. | Should |
+| FR-010 | Provide authenticated media streaming for authorized local and remote internet users, with public-facing components isolated from private services and management. | Must |
+| FR-011 | Retired — personal photo management is outside current project scope. ID retained for historical traceability. | Retired |
 | FR-012 | Provide persistent storage for applications and services. | Must |
 | FR-013 | Back up important data independently of its primary storage. | Must |
 | FR-014 | Support hosting internal applications and tools. | Should |
 
-Jellyfin and Immich are candidate applications. Final selections will be made during design.
+Jellyfin is the selected media application. Replaceable movie files are excluded from mandatory backup scope; important configuration and metadata remain protected.
 
 ### 4.4 Automation and Platform Engineering
 
 | ID  | Requirement | Priority |
 | --- | --- | --- |
 | FR-015 | Support repeatable server configuration using automation. | Must |
-| FR-016 | Support infrastructure provisioning and teardown using infrastructure as code. | Should |
-| FR-017 | Store infrastructure configurations and automation in Git. | Must |
-| FR-018 | Support automated infrastructure configuration testing. | Should |
-| FR-019 | Support deployment and management of containerized applications. | Should |
+| FR-016 | Support controlled infrastructure provisioning and teardown using infrastructure as code, with isolated operational and experimental configurations and state. | Must |
+| FR-017 | Maintain version-controlled desired infrastructure configuration and reusable automation in Git, with sensitive operational configuration and privileged deployment workflows separated from public content. | Must |
+| FR-018 | Support automated infrastructure validation and configuration testing, with controlled CI/CD approval for operational changes. | Must |
+| FR-019 | Support deployment and management of containerized applications in appropriately separated environments. | Must |
 | FR-020 | Support Kubernetes for application orchestration and engineering practice. | Future |
 | FR-021 | Support self-service infrastructure provisioning. | Future |
 
@@ -123,7 +123,7 @@ Jellyfin and Immich are candidate applications. Final selections will be made du
 
 | ID  | Requirement | Priority |
 | --- | --- | --- |
-| FR-022 | Monitor infrastructure health, availability, and resource usage. | Should |
+| FR-022 | Monitor infrastructure and functional service health, availability, resource usage, logs, backup status, and complete-site outage detection through independent alerting. | Must |
 | FR-023 | Support documented updates, configuration changes, and rollback procedures for operational services. | Must |
 | FR-024 | Maintain documented restoration procedures for important services and data. | Must |
 
@@ -135,10 +135,10 @@ Nonfunctional requirements define how the infrastructure must perform and be man
 
 | ID  | Requirement |
 | --- | --- |
-| NFR-001 | SANDBOX failures or misconfigurations must not disrupt CORE services or the residential network. |
+| NFR-001 | Prevent unintended SANDBOX access and reasonably foreseeable disruption to CORE and residential services through network, privilege, and resource controls. Document residual shared-host and shared-domain failure risks; isolate destructive experiments. |
 | NFR-002 | Administrative and service accounts must follow least-privilege principles. |
 | NFR-003 | Passwords, API keys, and other secrets must not be committed to Git. |
-| NFR-004 | Infrastructure management interfaces must not be publicly exposed without an approved security design. |
+| NFR-004 | Infrastructure management interfaces must not be directly exposed to the public internet. Remote administration must use an approved authenticated and encrypted access path. |
 | NFR-005 | Business identity services must use appropriate authentication controls, including MFA where supported. |
 
 ### Reliability and Recovery
@@ -147,7 +147,7 @@ Nonfunctional requirements define how the infrastructure must perform and be man
 | --- | --- |
 | NFR-006 | Important operational services must have defined recovery expectations (RTO/RPO). |
 | NFR-007 | Backups of important data must be tested through successful restoration. |
-| NFR-008 | Experimental failures must not unnecessarily affect unrelated operational services. |
+| NFR-008 | Minimize unnecessary impact of experimental failures and maintenance on unrelated operational services. Initial household internet dependence on the virtualized gateway and shared host is accepted; document outage and recovery dependencies. |
 
 ### Maintainability
 
@@ -155,7 +155,7 @@ Nonfunctional requirements define how the infrastructure must perform and be man
 | --- | --- |
 | NFR-009 | Repeated configuration automation should not introduce unintended changes. |
 | NFR-010 | Significant infrastructure changes must be traceable through Git or documented change records. |
-| NFR-011 | Operational systems must have sufficient documentation for maintenance and recovery. |
+| NFR-011 | Operational systems must have sufficient documentation for maintenance and recovery; publish one authoritative security-reviewed engineering documentation set, while keeping sensitive operational values, private inventories and privileged workflows restricted. |
 
 ### Capacity and Cost
 
@@ -173,23 +173,27 @@ This table identifies intended technologies and their expected roles. Final desi
 | --- | --- | --- |
 | Microsoft 365 / Entra ID | Business identity and productivity | CORE |
 | Active Directory | Windows identity and endpoint management | CORE |
-| Test Active Directory domain | Identity and GPO experimentation | SANDBOX |
-| Microsoft Intune | Device management and testing | CORE / SANDBOX |
-| Jellyfin | Private media streaming | Planned CORE |
-| Immich | Photo backup and management | Planned CORE |
-| Proxmox | Virtualization platform; optional multi-node cluster | Shared / SANDBOX |
+| AD pilot OUs / temporary isolated domains | Controlled identity and GPO experimentation | CORE pilot / isolated SANDBOX |
+| Microsoft Intune | Optional endpoint management and compliance | Future / licensed |
+| Jellyfin | Authenticated local and remote media streaming | CORE / restricted MEDIA |
+| OPNsense / WireGuard | Gateway, segmentation and remote administration | Shared |
+| HTTPS reverse proxy | Restricted public media access | DMZ |
+| Proxmox | Virtualization platform; optional multi-node cluster | Shared |
 | Ansible | Configuration automation | Shared |
-| Terraform | Infrastructure provisioning | Shared |
+| Terraform / OpenTofu | Infrastructure provisioning and isolated remote state | Shared |
+| GitHub Actions | Validation and controlled deployment | Shared |
+| Prometheus / Grafana / Loki / Alertmanager | Metrics, dashboards, logs and alerts | Shared |
+| External heartbeat monitor | Independent outage detection | External |
 | Docker | Containerized applications | CORE / SANDBOX |
 | Kubernetes | Container orchestration | Initially SANDBOX |
 | Internal platform portal | Self-service provisioning | Future SANDBOX |
 
 ## 7. Current Constraints
 
-* One existing gaming PC with approximately 32 GB RAM.
+* One dedicated former desktop with 16 GiB RAM, six physical CPU cores / twelve threads, and an existing 2 TB HDD. SSD and independent backup storage are proposed, not assumed acquired.
 * Several older laptops are available as potential virtualization hosts; their CPU, RAM, storage, Ethernet, and power characteristics have not been assessed.
 * Limited initial hardware budget.
-* Existing residential network.
+* Existing residential network; virtualized gateway makes household connectivity dependent on the primary host. ISP, switch, AP and NIC compatibility must be confirmed.
 * Potential upcoming relocation.
 * Existing Microsoft 365 business tenant and domain.
 * One person responsible for engineering and operations.
@@ -210,7 +214,7 @@ Examples:
 | --- | --- |
 | FR-001 | Successfully deploy and operate Windows and Linux VMs. |
 | FR-032 | If multiple compatible hosts are adopted, demonstrate their centralized management and the ability to place separate workloads on different nodes. |
-| FR-003 | Verify SANDBOX network and identity changes do not affect CORE. |
+| FR-003 | Verify default-deny isolation, authorized pilot exceptions, and containment of destructive experiments. |
 | FR-006 | Deploy AD DS and authenticate a domain-joined test workstation. |
 | FR-007 | Use PowerShell to automate user and group administration. |
 | FR-009 | Verify Microsoft 365 remains accessible during a local infrastructure outage. |
@@ -218,12 +222,23 @@ Examples:
 | FR-015 | Apply repeatable configuration to multiple servers. |
 | FR-016 | Provision and destroy a test VM using infrastructure as code. |
 | FR-025 | Join an operational Windows workstation to Active Directory. |
-| FR-028 | Demonstrate controlled hybrid identity integration or synchronization testing. |
+| FR-028 | Demonstrate scoped user synchronization, supported hybrid device identity and cloud authentication during local outage. |
+| FR-010 | Demonstrate authenticated local and remote streaming and isolation from management and private services. |
+| FR-018 | Demonstrate automated validation and controlled deployment approval. |
+| FR-022 | Demonstrate functional service alerts and independent outage detection. |
 | NFR-007 | Successfully complete a documented backup restoration test. |
+| NFR-011 | Review public documentation and code for sensitive information and verify private operational information remains restricted. |
 
 Detailed verification procedures will be defined in the verification plan.
 
 * * *
+
+**Revision History**
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.4 | November 30, 2026 | Reconcile approved detailed design; revise scope, priorities, failure boundaries, identity, media, automation, and publication requirements. FR-011 retired; all IDs preserved. |
+| 0.3 | November 29, 2026 | Previous requirements baseline. |
 
 **Document Maintenance**
 
