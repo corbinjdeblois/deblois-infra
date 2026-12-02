@@ -4,7 +4,15 @@
 
 Deblois Tech is a personal and small-business infrastructure platform and a hands-on engineering lab. The project follows the complete infrastructure lifecycle — from requirements and architecture to deployment, verification, recovery and continuous improvement.
 
-**Status:** Engineering design and delivery planning complete; verification planning and readiness review pending. Deployment progress will be tracked in GitHub Issues and the [implementation tracker](planning/README.md).
+**Status:** Design and delivery planning complete; Document 07 and readiness review pending.
+
+## Implementation progress
+
+<!-- BEGIN IMPLEMENTATION TRACKER -->
+Tracker not yet implemented (WP-001 pending). Live readiness will be generated here after approval and tracker verification.
+<!-- END IMPLEMENTATION TRACKER -->
+
+[Tracker guide](executable-infrastructure/implementation-tracker/README.md) · [Implementation plan](engineering/06-delivery-implementation-plan.md)
 
 ## Architecture
 
@@ -14,7 +22,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 
 **Planned stack:** Proxmox · OPNsense · Active Directory · Microsoft Entra ID · Jellyfin · Terraform/OpenTofu · Ansible · Python · PowerShell · Docker · GitHub Actions · Prometheus/Grafana/Loki
 
-[Architecture overview](docs/03-design-high-level.md) · [Detailed design](docs/04-design-low-level.md) · [Implementation plan](docs/06-delivery-implementation-plan.md)
+[Architecture overview](engineering/03-design-high-level.md) · [Detailed design](engineering/04-design-low-level.md) · [Implementation plan](engineering/06-delivery-implementation-plan.md)
 
 ## Engineering lifecycle
 
@@ -30,15 +38,13 @@ Documents 01–07 establish the engineering baseline. Following readiness approv
 
 | Location | Purpose |
 | --- | --- |
-| [`docs/`](docs/) | Requirements, architecture, risks, delivery and acceptance plans |
-| [`planning/`](planning/) | Implementation tracker and dependency dashboard |
+| [`engineering/`](engineering/) | Requirements, architecture, risks, delivery and acceptance plans |
 | [`inventory/`](inventory/) | Living IPAM, hardware, VM, switch-port and service records |
 | [`systems/`](systems/) | As-built system architecture and configuration rationale |
 | [`operations/runbooks/`](operations/runbooks/) | Repeatable maintenance and recovery procedures |
 | [`operations/verification/`](operations/verification/) | Actual test results and acceptance evidence |
 | [`operations/incidents/`](operations/incidents/) | Incident analysis and corrective actions |
-| [`docs/decisions/`](docs/decisions/) | Significant engineering decisions and rationale |
-| [`executable-infrastructure/`](executable-infrastructure/) | Infrastructure as code, configuration and automation |
+| [`executable-infrastructure/`](executable-infrastructure/) | Infrastructure as code, configuration, automation and tracker tooling |
 | [`.github/`](.github/) | Workflows and issue templates |
 
 ## Working on the infrastructure
