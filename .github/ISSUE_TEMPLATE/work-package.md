@@ -1,8 +1,9 @@
-
 ---
-name: Work Package
-about: Implement and verify a Deblois Tech engineering deliverable.
-title: "WP-NNN — "
+name: "Work Package"
+about: "Implement and verify an engineering deliverable."
+title: "WP-NNN - "
+labels: ""
+assignees: ""
 ---
 
 ## Objective
