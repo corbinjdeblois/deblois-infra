@@ -1,8 +1,8 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 0.9
-**Date:** December 1, 2026
-**Parent:** [Requirements v0.5](02-definition-requirements.md)
+**Version:** 1.0
+**Date:** December 2, 2026
+**Parent:** [Requirements v0.6](02-definition-requirements.md)
 
 * * *
 
@@ -324,9 +324,9 @@ Separate FOUNDATION, CORE and SANDBOX provisioning configurations, state, and pe
 
 ```mermaid
 flowchart TD
-    public["Public repo: design and reusable code"] --> validate["GitHub-hosted validation"]
-    public -->|Reviewed pinned versions| private["Private operational repo when needed"]
-    private --> approve["Approved deployment workflow"]
+    public["Public monorepo: docs, inventory and code"] --> validate["GitHub-hosted validation"]
+    public -->|Reviewed pinned revision| approve["Authorized local execution or isolated trusted workflow"]
+    protected["Protected inputs and credentials"] --> approve
     approve --> runner["Restricted self-hosted Linux runner"]
     runner --> foundation["FOUNDATION"]
     runner --> core["CORE"]
@@ -334,7 +334,7 @@ flowchart TD
     runner --> state["Protected remote state"]
 ```
 
-Cloud runners perform static validation; trusted private runners execute infrastructure plans and deployment over approved internal paths. Do not expose Proxmox management to support CI/CD. Use least-privilege credentials, separate execution scope, and protected secrets. The self-hosted runner must not execute untrusted public workflows. Validate repeated configuration runs and review operational changes before applying. Automatically detect dependency updates where supported; validate and explicitly approve operational deployment. Pin reviewed third-party dependencies, scan for vulnerabilities and maintain a rollback path.
+Cloud runners perform static validation; privileged plans and deployments execute only through an authorized local process or isolated trusted runner over approved internal paths. No public repository workflow runs on the privileged self-hosted runner. A private execution repository is optional only if needed for restricted GitHub workflow orchestration; otherwise use reviewed pinned code locally. Do not expose management; scope credentials and approvals. Validate repeatability, pin and review dependencies, detect updates automatically where supported, explicitly approve operational deployment and maintain rollback.
 
 ### 8.2 Monitoring
 
@@ -342,9 +342,11 @@ Use Prometheus for metrics, Grafana for dashboards, Loki for centralized logs, A
 
 ### 8.3 Professional portfolio and repository architecture
 
-Maintain one authoritative public engineering documentation set in `deblois-infra`, with diagrams embedded directly in HLD and LLD and decisions recorded in the relevant documents. The root README provides a concise recruiter-facing overview and links to documents, reusable code and verified outcomes. Public automation is functional and parameterized rather than tied to live operational identifiers.
+Maintain one authoritative public monorepo, `deblois-infra`. Design documents remain in `docs/`; as-built technical records in `systems/` and reviewed actual infrastructure inventory in `inventory/`; operational procedures and evidence in `operations/`; tracker manifest/dashboard in `planning/`; executable code in `executable-infrastructure/`. GitHub workflow and issue-template files remain in `.github/`. Keep reusable templates in their corresponding documentation directories rather than a separate template directory. The root README links to the design, inventory, implementation status and measured outcomes. Embedded diagrams stay in HLD and LLD.
 
-Create a private `deblois-infra-ops` repository only when actual operational inventory, environment-specific configuration or privileged workflows require it. It consumes reviewed versions of public reusable code; do not duplicate HLD/LLD or maintain competing engineering designs. Store secrets and IaC state outside both repositories. Review public content and Git history before publication; distinguish planned, implemented and verified capabilities. Detailed repository layout belongs in the LLD.
+Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
+
+Use the public monorepo for reviewed non-sensitive configuration; inject restricted inputs at execution. Keep hosted validation separate from privileged deployments. Do not split components into repositories unless independent releases, ownership, access boundaries or reuse justify it. The detailed layout and publication rules are in Document 04.
 
 ## 9. SANDBOX-to-CORE Service Promotion
 
@@ -414,7 +416,7 @@ Low-risk GPO, group, OU and PowerShell changes are validated using scoped pilot 
 | Docker in role-separated Linux VMs; Kubernetes later | Establish application fundamentals with clear boundaries |
 | Git-based desired state, separated IaC environments and protected remote state | Repeatable changes and reduced automation blast radius |
 | Internal observability and external heartbeat | Detect both partial service failures and loss of the local monitoring path |
-| One public design and reusable code repository; private operational data when needed | Demonstrate engineering work without exposing sensitive details |
+| One public monorepo with reviewed actual inventory; restricted fields only as needed | Demonstrate engineering work without exposing sensitive details |
 
 These decisions are approved design intent. Hardware, ISP, licensing, capacity, security and compatibility qualification remain required before implementation. Detailed decision history is retained in Document 04.
 
@@ -442,7 +444,7 @@ The high-level design has been reconciled with the approved detailed design. The
 | Security | Review public media ingress, VPN authentication, shared-domain risk, network enforcement, and privileged runner trust. |
 | Backup | Size/acquire independent storage, verify supported AD backup/restore and household gateway fallback. |
 | Automation and monitoring | Select compatible IaC provider/backend and supported agents; validate approval enforcement and independent alerts. |
-| Portfolio | Review public documents, code and history for disclosure; keep operational values restricted. |
+| Portfolio | Review public documents, code and history for disclosure; permit reviewed non-sensitive operational values; restrict sensitive fields. |
 
 These are readiness conditions, not instructions to build. Detailed design specifications are in Document 04; Documents 05–07 will address risk, implementation and acceptance.
 
@@ -478,6 +480,7 @@ At the ready-to-build review, confirm requirements, detailed design, risks and a
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.0 | December 2, 2026 | Reconcile public-first architecture, colocated templates and isolated deployment execution. |
 | 0.9 | December 1, 2026 | Incorporate risk treatments: independent ISP fallback, application identity isolation, progressive privileged administration, dependency review and long-term off-site recovery. |
 | 0.8 | November 30, 2026 | Reconcile approved LLD decisions, update embedded diagrams, identity, gateway, network zones, storage, automation and public repository architecture. |
 | 0.7 | November 29, 2026 | Previous high-level architecture baseline. |

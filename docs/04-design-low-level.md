@@ -1,9 +1,9 @@
 # Deblois Tech — Low-Level Infrastructure Design
 
 **Document:** 04 — Detailed Technical Design  
-**Version:** 1.1 (reconciled design baseline; readiness review pending)  
-**Date:** December 1, 2026  
-**Parent documents:** [Charter v0.4](01-definition-charter.md); [Requirements v0.5](02-definition-requirements.md); [HLD v0.9](03-design-high-level.md)  
+**Version:** 1.2 (design baseline; readiness review pending)
+**Date:** December 2, 2026
+**Parent documents:** [Charter v0.5](01-definition-charter.md); [Requirements v0.6](02-definition-requirements.md); [HLD v1.0](03-design-high-level.md)  
 
 ---
 
@@ -230,7 +230,7 @@ Do not attach general workloads to the WAN bridge. Enforce switch and bridge VLA
 
 ### 5.2 Logical address plan
 
-The addresses below are illustrative RFC 1918 design allocations for the public portfolio, not live operational IPAM or a requirement to renumber the actual network. Preserve the allocation convention and record actual addresses privately. All gateway addresses are `.1` on their corresponding OPNsense interface. Validate overlaps with ISP, remote networks and VPN routes. `/24` is chosen for ease of administration and expansion rather than address conservation.
+The addresses below are illustrative RFC 1918 design allocations, not verified IPAM or a requirement to renumber. Record reviewed actual internal infrastructure addresses in `inventory/ipam.md` as they are assigned; a design example is never evidence of deployment. All gateway addresses are `.1` on the respective OPNsense interface. Validate overlaps with ISP, remote networks and VPN routes. `/24` is chosen for ease of administration and expansion rather than address conservation.
 
 | VLAN | Zone | IPv4 subnet | Status |
 | ---: | --- | --- | --- |
@@ -278,9 +278,9 @@ Use static addresses for LAN gateway interfaces, hypervisors, switches, DCs and 
 | .100–.199 | Dynamic DHCP where required |
 | .200–.254 | Reserved capacity |
 
-The standard is adapted per network. No DHCP pool is necessary on a static-only zone; the emergency address must never overlap with a reservation or dynamic pool. Illustrative initial design addresses: `sw-01` 10.77.10.2, `pve-01` 10.77.10.10, `dc-01` 10.77.20.20, `sync-01` 10.77.20.21, `media-01` 10.77.110.50, `app-01` 10.77.20.50, `proxy-01` 10.77.90.50, `mon-01` 10.77.10.50, `runner-01` 10.77.120.50. All listed addresses are illustrative; operational values are maintained in private inventory.
+The standard is adapted per network. No DHCP pool is necessary on a static-only zone; the emergency address must never overlap with a reservation or dynamic pool. Illustrative initial design addresses: `sw-01` 10.77.10.2, `pve-01` 10.77.10.10, `dc-01` 10.77.20.20, `sync-01` 10.77.20.21, `media-01` 10.77.110.50, `app-01` 10.77.20.50, `proxy-01` 10.77.90.50, `mon-01` 10.77.10.50, `runner-01` 10.77.120.50. All listed addresses are illustrative; reviewed actual assignments are maintained in `inventory/ipam.md`.
 
-Maintain a private, version-controlled `inventory/ipam.md` or machine-readable inventory with subnet, VLAN, address, hostname, role, assignment type, status, owner, and dependencies. Record actual MAC addresses and switch ports only in private inventory when needed. Future NetBox or equivalent may become the authoritative IPAM source. Do not maintain conflicting authoritative records.
+Maintain reviewed `inventory/ipam.md` with subnet, VLAN, address, role hostname, assignment type and status. Publish infrastructure port-role mappings in `inventory/switch-ports.md` after review; exclude personal client identities, MAC addresses, serials and sensitive management/recovery details. Store necessary restricted fields separately. Future NetBox may replace the Markdown source of truth; do not maintain competing authoritative records.
 
 ### 5.4 DNS, DHCP and time
 
@@ -312,7 +312,7 @@ Prefer WPA2/WPA3 as supported, guest client isolation, unique secure wireless cr
 
 OPNsense is the stateful gateway for inter-zone flows. Deny by default; permit explicitly approved initiators, destinations, ports and protocols. Established response traffic follows connection tracking. Intra-VLAN traffic may bypass routed policy: use endpoint firewalls, restricted service binding and separate zones where required. No broad CORE-to-SANDBOX or SANDBOX-to-CORE allow rules. Log denied and security-relevant flows at a rate appropriate to resources.
 
-Use named address/port aliases, including `DOMAIN_CLIENTS`, `AD_CONTROLLERS`, `ADMIN_DEVICES`, `PROXMOX_HOSTS`, `AD_TCP`, `AD_UDP`, `MEDIA_SERVERS`, `REVERSE_PROXIES`, and service-specific automation/monitoring aliases. The following is a design-level allowed-flow matrix; exact configuration, ordering, protocol variants and host mappings belong in private implementation records.
+Use named address/port aliases, including `DOMAIN_CLIENTS`, `AD_CONTROLLERS`, `ADMIN_DEVICES`, `PROXMOX_HOSTS`, `AD_TCP`, `AD_UDP`, `MEDIA_SERVERS`, `REVERSE_PROXIES`, and service-specific automation/monitoring aliases. The following is a design-level allowed-flow matrix; reviewed non-sensitive configuration and host mappings may be published in implementation records; raw exports and sensitive exceptions remain restricted.
 
 | Initiator | Destination | Allowed service / design constraint |
 | --- | --- | --- |
@@ -364,7 +364,7 @@ flowchart LR
     host["Failed or isolated Proxmox host"] -.-> protected["Protected VLANs remain isolated"]
 ```
 
-Retain the original ISP router as an independent manual fallback, subject to verified routing-mode recovery, ISP handoff, DHCP and Wi-Fi. No protected VLANs or infrastructure management interfaces are attached to the fallback household LAN. Provide an offline illustrated household runbook and labelled cabling so a nontechnical person can restore basic internet without privileged infrastructure credentials. Target 15 minutes under a functional ISP/router, subject to measured acceptance; full OPNsense and local-service restoration is separate. This design is not automatic failover. Exact cable changes and verification steps belong in Documents 06–07 and private operational instructions.
+Retain the original ISP router as an independent manual fallback, subject to verified routing-mode recovery, ISP handoff, DHCP and Wi-Fi. No protected VLANs or infrastructure management interfaces are attached to the fallback household LAN. Provide an offline illustrated household runbook and labelled cabling so a nontechnical person can restore basic internet without privileged infrastructure credentials. Target 15 minutes under a functional ISP/router, subject to measured acceptance; full OPNsense and local-service restoration is separate. This design is not automatic failover. Exact cable changes and verification steps belong in Documents 06–07 and reviewed operational instructions; keep sensitive recovery details protected.
 
 ## 6. Active Directory and endpoint identity
 
@@ -502,7 +502,7 @@ flowchart LR
     primary["Primary Proxmox and guests"] --> usb["Independent external backup HDD"]
     primary -.-> pbs["Future independent PBS"]
     pbs -.-> offsite["Future encrypted off-site copy"]
-    git["Private Git and remote IaC state"] -.-> recovery["Independent configuration recovery"]
+    git["Reviewed Git and protected remote IaC state"] -.-> recovery["Independent configuration recovery"]
     usb --> recovery
 ```
 
@@ -570,7 +570,7 @@ Monitoring storage needs explicit retention and capacity limits, including log r
 
 | Tool | Responsibility |
 | --- | --- |
-| Git repositories | Public reusable source and authoritative design; private live desired values and deployment history when needed |
+| Git repositories | Public authoritative design, reviewed inventory and non-sensitive desired configuration; restricted inputs and evidence only as needed |
 | Terraform / OpenTofu | Provisioning, resource lifecycle and drift planning |
 | Ansible | Idempotent OS, service and configuration management |
 | Cloud-init | Linux first-boot identity and settings |
@@ -580,13 +580,13 @@ Monitoring storage needs explicit retention and capacity limits, including log r
 | GitHub Actions | CI/CD orchestration |
 | Monitoring | Health verification and feedback |
 
-The desired state in Git differs from recorded IaC state and actual infrastructure. Use a compatible supported Proxmox provider and pin versions; exact IaC engine/provider remains a qualification detail. Prefer declarative, idempotent operations and clear component ownership. Normal changes originate in version-controlled source: reusable definitions in public Git, live environment changes in restricted operational Git when needed. Manual troubleshooting, emergencies and SANDBOX experiments are permitted; approved durable changes are reconciled to Git and IaC state before subsequent apply. Do not automatically apply a drift correction that could undo a necessary emergency change.
+The desired state in Git differs from recorded IaC state and actual infrastructure. Use a compatible supported Proxmox provider and pin versions; exact IaC engine/provider remains a qualification detail. Prefer declarative, idempotent operations and clear component ownership. Normal changes originate in version-controlled source: reviewed reusable definitions and non-sensitive live desired values in public Git, restricted inputs outside public Git. Manual troubleshooting, emergencies and SANDBOX experiments are permitted; approved durable changes are reconciled to Git and IaC state before subsequent apply. Do not automatically apply a drift correction that could undo a necessary emergency change.
 
 ### 12.2 IaC environment separation and state
 
 ```mermaid
 flowchart TD
-    repo["Public reusable code - reviewed versions"] --> modules["Private environment roots consume modules"]
+    repo["Public reusable code - reviewed versions"] --> modules["Reviewed environment roots consume modules"]
     modules --> foundation["FOUNDATION root"]
     modules --> core["CORE root"]
     modules --> lab["SANDBOX root"]
@@ -607,8 +607,8 @@ Use a protected remote state backend independent of runner VM storage, with encr
 ```mermaid
 flowchart TD
     public["Public portfolio repository"] --> validate["GitHub-hosted validation"]
-    private["Private operational repository"] --> validate2["GitHub-hosted static validation"]
-    private --> approval["Trusted reviewed deployment workflow"]
+    public -->|Reviewed pinned revision| approval["Authorized local execution or isolated trusted workflow"]
+    inputs["Protected execution inputs"] --> approval
     approval --> runner["Dedicated internal runner VM"]
     runner --> api["Scoped Proxmox API"]
     runner --> os["Approved OS targets"]
@@ -617,7 +617,7 @@ flowchart TD
     os --> verify
 ```
 
-GitHub-hosted runners handle linting, syntax checks and static validation without access to the private management network. Dedicated Linux runner VM in AUTOMATION executes authorized plans, applies, configuration and private tests. It connects outbound to GitHub; no inbound public management access is required. Do not run public repository workflows or untrusted pull requests on this runner. Use a private operational repo, protected workflow changes, least-privilege tokens and restricted network permissions. Distinguish trusted execution from untrusted validation. Verify plan/approval enforcement with the selected GitHub subscription; if native gates are unavailable, require an explicit authorized local deployment mechanism rather than assuming a feature exists. Prefer short-lived or ephemeral execution credentials/runners as capacity and tooling allow. Separate SANDBOX and production execution privileges even if initially sharing runner hardware.
+GitHub-hosted runners handle linting, syntax checks and static validation without private network access. Privileged plans, applies, configuration and private tests execute via an authorized local process, or a dedicated internal Linux runner in AUTOMATION if qualified. Do not register that privileged runner to the public repository or execute public workflows on it, even manually dispatched ones. Initially pull a reviewed pinned revision into an approved local execution environment and inject scoped credentials and restricted inputs there. If hosted orchestration later requires a private execution repository, create a minimal one with protected workflow changes, explicit approval and least-privilege credentials/network permissions. No direct inbound management exposure. Verify approval enforcement; separate SANDBOX and operational privileges, and prefer short-lived credentials where supported.
 
 Automated dependency update detection may use Renovate or Dependabot where supported. Pin third-party Actions to reviewed full commit hashes, review provider lock files and container versions/digests, scan for known vulnerabilities, and validate changes before explicit operational approval. Security patches receive timely review; pinning does not replace maintenance.
 
@@ -625,47 +625,85 @@ CORE, FOUNDATION, MANAGEMENT and DMZ changes require reviewed plans and explicit
 
 ### 12.4 Secrets management
 
-Use protected GitHub Actions Secrets and Ansible Vault initially; ciphertext may be versioned only with appropriate encryption and independent key management. Never commit plaintext secrets, private keys, recovery codes, state, sensitive outputs or decryption keys. Separate API tokens by purpose/environment; do not use hypervisor root or domain admin credentials for routine automation. Avoid secrets in workflow logs, command histories, templates, exported firewall configs or public examples. Independently retain recovery credentials. Centralized Vault/OpenBao or a suitable cloud service is optional future development.
+Use appropriate local secret storage and Ansible Vault, or protected GitHub Actions Secrets in an isolated trusted execution context where required. Keep sensitive material out of public Git even when encrypted by default; any restricted encrypted Git storage requires explicit review and independent key management. Never commit plaintext secrets, private keys, recovery codes, state, sensitive outputs or decryption keys. Separate API tokens by purpose/environment; do not use hypervisor root or domain admin credentials for routine automation. Avoid secrets in workflow logs, command histories, templates, exported firewall configs or public examples. Independently retain recovery credentials. Centralized Vault/OpenBao or a suitable cloud service is optional future development.
 
 ## 13. Repository and professional portfolio
 
-Maintain one authoritative public engineering design in `deblois-infra`, including the HLD and LLD with embedded diagrams. Publish functional reusable, parameterized infrastructure code. Create `deblois-infra-ops` only when live inventory, environment roots or privileged deployment workflows require a private repository. No duplicate private LLD. Secrets and state remain in protected storage outside Git.
+`deblois-infra` is one public monorepo. Related documentation, inventories, infrastructure code and automation share version history. Keep templates beside their records; no top-level templates directory. Split a component only when an independent release lifecycle, ownership/access boundary or demonstrated reuse requires it. Do not create a private repository by default or duplicate the public LLD.
 
 ```text
-deblois-infra/                         # Public
-  README.md                           # Recruiter-facing navigation and project status
-  LICENSE
-  SECURITY.md
-  .gitignore
-  docs/
-    01-definition-charter.md
-    02-definition-requirements.md
-    03-design-high-level.md
-    04-design-low-level.md
-    05-design-security-risk.md
-    06-plan-implementation.md
-    07-plan-verification-acceptance.md
-  terraform/{modules,examples,tests}/
-  ansible/{roles,playbooks,inventory.example}/
-  containers/{jellyfin,reverse-proxy,monitoring}/
-  scripts/{powershell,python,bash}/
-  monitoring/{dashboards,alerts,exporters}/
-  kubernetes/                         # Future
-  operations/{runbooks,incident-reports,recovery-tests}/
-  .github/workflows/                  # Unprivileged validation only
-
-deblois-infra-ops/                     # Private, when needed
-  README.md
-  .gitignore
-  inventory/{ipam,hardware,virtual-machines,services,dependencies,switch-ports}.md
-  terraform/{foundation,core,sandbox}/ # Live roots consume pinned public modules
-  ansible/{inventory,group_vars,host_vars}/
-  configurations/{opnsense,switches,proxmox,applications}/
-  .github/workflows/                  # Trusted privileged deployment only
-  runbooks/                           # Sensitive operational details
+deblois-infra/
+├── README.md
+├── LICENSE
+├── SECURITY.md
+├── .gitignore
+├── docs/
+│   ├── 01-definition-charter.md
+│   ├── 02-definition-requirements.md
+│   ├── 03-design-high-level.md
+│   ├── 04-design-low-level.md
+│   ├── 05-design-security-risk.md
+│   ├── 06-delivery-implementation-plan.md
+│   ├── 07-plan-verification-acceptance.md
+│   └── decisions/
+│       └── template-decision.md
+├── inventory/
+│   ├── ipam.md
+│   ├── hardware.md
+│   ├── virtual-machines.md
+│   ├── switch-ports.md
+│   └── services.md
+├── systems/
+│   └── template-systems.md
+├── operations/
+│   ├── runbooks/
+│   │   └── template-runbooks.md
+│   ├── verification/
+│   │   └── template-verification.md
+│   └── incidents/
+│       └── template-incidents.md
+├── planning/
+│   ├── README.md
+│   ├── implementation-dependencies.yml
+│   └── implementation-dashboard.md
+├── executable-infrastructure/
+│   ├── terraform/       # modules, roots, examples, tests
+│   ├── ansible/         # roles, playbooks, non-sensitive inventory
+│   ├── containers/      # Compose and service definitions
+│   ├── scripts/         # python, powershell, bash
+│   ├── monitoring/      # dashboards, alerts, exporters
+│   ├── configurations/  # reviewed network/device config or templates
+│   └── kubernetes/      # future
+└── .github/
+    ├── ISSUE_TEMPLATE/
+    │   └── work-package.md
+    └── workflows/       # hosted validation and tracker only
 ```
 
-This is a target layout, not a claim about existing paths. Adopt folders when content exists; preserve relative links between documents. The root README links to the documents, real reusable code and sanitized measured outcomes. Keep actual addresses, tenant identifiers, public endpoint names, operational IPAM, full firewall exports and sensitive recovery instructions restricted. Review documents, code and Git history for secrets and exploitable disclosures before publication; rotate/revoke exposed credentials rather than relying on file deletion. Do not publish unremediated operational weaknesses with exploit-enabling detail. Design intent is not implementation or acceptance evidence. Keep diagrams inside HLD and LLD; no separate diagram document. Public risk assessment records architectural risk categories and controls without live vulnerability details.
+This is a target layout; create directories as needed. Keep `.github/workflows/` and `.github/ISSUE_TEMPLATE/` at repository root for GitHub discovery. WP-001's tracker code lives in `executable-infrastructure/scripts/python/` with tests alongside it; planning data and generated dashboard stay in `planning/`. Keep code-relative paths, workflow working directories and links consistent. The existing Document 06 filename is retained.
+
+### 13.1 Publication and execution boundary
+
+Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
+
+Public source is not public access: enforce authentication, authorization, segmentation, patching and verified ingress policy. Public Git and hosted validation must never have privileged infrastructure connectivity. Use local execution of a reviewed revision and protected runtime inputs, or an isolated trusted workflow as specified in Section 12. A private `deblois-infra-ops` repository is conditional, not required; do not commit secrets/state to it. Rotate/revoke leaked credentials and address Git history, caches and clones; deleting a file does not undo disclosure. Review before committing/pushing and distinguish verified results from plans.
+
+### 13.2 Documentation ownership and completion
+
+| Record | Authoritative location | When updated |
+| --- | --- | --- |
+| Design intent | `docs/01–07` | Material design/requirement/risk changes |
+| Actual internal networks and assignments | `inventory/ipam.md` | Reservation, activation, change, retirement |
+| Hardware, VM, switch and service records | `inventory/` | Resource/dependency changes |
+| As-built system design and configuration rationale | `systems/` | Deployment and configuration change; link inventory and executable code |
+| Operational procedure | `operations/runbooks/` | Repeatable maintenance or recovery; validate before relying |
+| Actual acceptance evidence | `operations/verification/` or linked issue for small tasks | Test execution/retest |
+| Significant failures and actions | `operations/incidents/` | Incident and postmortem |
+| Material design decision | `docs/decisions/` or existing decision register | Change; update affected design rather than duplicate |
+| Implementation history | GitHub Issues and Git commits | Work package completion |
+| Desired configuration | `executable-infrastructure/` | Reviewed code changes |
+
+Inventory files are living tables, not templates to copy per asset. Use colocated `template-*.md` for repeatable document types. Keep one authoritative copy of each fact; link inventory and code rather than repeating exact values. WP-001 technical and fallback instructions live in `planning/README.md`; no IPAM change unless infrastructure resources are allocated. Complete applicable tests, update actual records, review public content, commit and close the issue. A template or checkbox does not prove implementation.
 
 ## 14. Service dependency and failure boundaries
 
@@ -693,7 +731,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | FR-001 | Windows/Linux guests; capacity conditional | 2–3 |
 | FR-002 | VLANs, stateful routing, service-specific flows | 5 |
 | FR-003 | Default-deny network isolation, approved pilot AD/DNS exceptions and destructive-test isolation | 5–6, 17 |
-| FR-004 | Private IPAM, hardware/VM/service inventory | 5, 13 |
+| FR-004 | Reviewed IPAM, hardware/VM/service inventory | 5, 13 |
 | FR-005 | Split-tunnel authenticated VPN, local break-glass | 5, 9 |
 | FR-006 | AD DS, DNS, OUs, groups, GPOs | 5–6 |
 | FR-007 | PowerShell and controlled AD automation | 6, 12 |
@@ -706,7 +744,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | FR-014 | Private application VM and future hosting | 8 |
 | FR-015 | Minimal templates, Ansible and repeatable configuration | 3, 12 |
 | FR-016 | Separate IaC configurations, remote state | 12, 17 |
-| FR-017 | Public authoritative design and reusable code; private live values/workflows | 12–13 |
+| FR-017 | Public monorepo; reviewed desired values; protected execution and restricted inputs | 12–13 |
 | FR-018 | Static/functional validation, dependency review and approved CI/CD | 11–12, 17 |
 | FR-019 | Docker Compose in isolated Linux VMs | 3, 8, 12 |
 | FR-020 | Future isolated Kubernetes; detailed design deferred | 8 |
@@ -732,7 +770,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | NFR-008 | Controlled experiments, isolation, capacity limits and tested ISP fallback | 2–3, 5–6, 12 |
 | NFR-009 | Idempotent configuration and repeatable templates | 3, 12 |
 | NFR-010 | Git/change history, approved changes | 12–13 |
-| NFR-011 | Design, private inventory and recovery/runbook requirements | 10, 13 |
+| NFR-011 | Design, reviewed inventory, as-built and recovery/runbook requirements | 10, 13 |
 | NFR-012 | Capacity budgets and conditional concurrency | 3–4 |
 | NFR-013 | Independent recovery, portable desired config and addressing review | 4, 10, 12–14 |
 | NFR-014 | Reuse hardware, capacity-based expansion, conditional subscriptions | 2–3, 7 |
@@ -773,7 +811,7 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-028 | Centralized DHCP through OPNsense. |
 | DD-029 | Standardized IP address allocation. |
 | DD-030 | Static foundational infrastructure addresses. |
-| DD-031 | Private Git-based IPAM inventory. |
+| DD-031 | Git-based IPAM inventory; publication refined by DD-089. |
 | DD-032 | Restricted switch-port and VLAN trunk standards. |
 | DD-033 | Local break-glass management and console fallback. |
 | DD-034 | VLAN-aware AP. |
@@ -818,7 +856,7 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-073 | Hybrid hosted and internal runner architecture. |
 | DD-074 | Dedicated automation VM. |
 | DD-075 | Protected CI/CD secrets and Ansible Vault. |
-| DD-076 | One authoritative public LLD and reusable code; future private operational repository only when required. |
+| DD-076 | One authoritative public LLD and reusable code; publication and execution refined by DD-089–091. |
 | DD-077 | Independent protected remote IaC state, provider TBD. |
 | DD-078 | Separate CORE and SANDBOX configurations/state; FOUNDATION split as refinement. |
 | DD-079 | External HDD baseline, independent PBS target, future off-site copies. |
@@ -831,10 +869,13 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-086 | Future dedicated privileged administrative VM, subject to qualification. |
 | DD-087 | Automated dependency detection and testing; explicit operational deployment approval. |
 | DD-088 | Initial site-loss risk accepted; encrypted off-site recovery required as later maturity capability. |
+| DD-089 | Public-first reviewed actual infrastructure inventory and documentation; restrict sensitive fields. |
+| DD-090 | One monorepo, colocated documentation templates and grouped executable-infrastructure directory. |
+| DD-091 | Public hosted validation only; privileged local execution or isolated trusted workflow with minimal private repository only if needed. |
 
 ## 17. Parent document change register
 
-CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. CR-018 was refined to one authoritative public LLD. CR-020–022 and risk-treatment consistency refinements are incorporated in Requirements v0.5, HLD v0.9 and this revision. This is document reconciliation, not implementation or verification.
+CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. CR-018 was refined to one authoritative public LLD. CR-020–022 and risk-treatment consistency refinements are incorporated in Requirements v0.5, HLD v0.9 and this revision. CR-023 supersedes earlier blanket-private inventory guidance and is incorporated in the current Documents 01–06. This is document reconciliation, not implementation or verification.
 
 | ID | Required revision | Affected documents |
 | --- | --- | --- |
@@ -860,6 +901,7 @@ CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. 
 | CR-020 | Independent ISP-router fallback, nontechnical offline recovery guide and provisional household RTO. | Requirements, HLD, LLD |
 | CR-021 | Independent local media authentication; isolate AD from public service. | Requirements, HLD, LLD |
 | CR-022 | Progressive dedicated privileged administrative VM and trust constraints. | HLD, LLD |
+| CR-023 | Public-first monorepo, reviewed actual inventory, colocated templates, grouped executable code and isolated privileged execution. | Charter, Requirements, HLD, LLD, Security, Implementation |
 
 Additional consistency edits in the same revisions: distinguish target inventory from installed equipment; incorporate optional compute expansion, corrected firewall sizing and conditional concurrency; update recovery expectations for the gateway and newly introduced operational dependencies. These are elaborations of the tracked changes and existing NFR-006/NFR-012, not silently added user-approved requirements.
 
@@ -878,7 +920,7 @@ Design discussions are complete for the selected scope. This document is not aut
 | Backup | Acquire/size independent media; validate daily target accessibility, encrypted recovery material, application-aware AD restore, firewall fallback and new service RPO/RTO. |
 | Automation | Select Terraform/OpenTofu provider and remote backend, verify state locking and restore, approval enforcement and runner privilege boundaries. |
 | Monitoring | Choose supported exporters/agents and external heartbeat service, size retention and verify notifications. |
-| Public portfolio | Confirm repository visibility, inspect history and sanitize each release; never publish live operational details or credentials. |
+| Public portfolio | Confirm repository visibility, inspect history and sanitize each release; allow reviewed non-sensitive internal infrastructure details; never publish restricted material or credentials. |
 | Documentation | Parent reconciliation CR-001–022 incorporated; complete formal ready-to-build review with implementation and verification plans. |
 
 No actual configurations, purchases, licences, restore tests, throughput benchmarks or security validation have been completed by this design. The conditional baseline intentionally does not depend on unacquired hardware or unlicensed features. Follow-up architectural changes should be versioned; implementation tasks and operational procedures remain separate.
@@ -903,6 +945,7 @@ Parent inputs: `01-definition-charter.md` v0.4, `02-definition-requirements.md` 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2 | December 2, 2026 | CR-023: public-first inventory, monorepo layout, colocated templates, executable paths and execution boundary. |
 | 1.1 | December 1, 2026 | Reconcile parents and sole public LLD; incorporate approved risk treatments, future administrative VM sizing, dependency controls and illustrative addressing. |
 | 1.0 | November 30, 2026 | Initial approved detailed design baseline. |
 

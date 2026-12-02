@@ -1,8 +1,8 @@
 # Deblois Tech — Infrastructure Requirements Specification
 
-**Version:** 0.5
-**Date:** December 1, 2026
-**Parent:** [Charter v0.4](01-definition-charter.md)
+**Version:** 0.6
+**Date:** December 2, 2026
+**Parent:** [Charter v0.5](01-definition-charter.md)
 
 * * *
 
@@ -113,7 +113,7 @@ Jellyfin is the selected media application. Replaceable movie files are excluded
 | --- | --- | --- |
 | FR-015 | Support repeatable server configuration using automation. | Must |
 | FR-016 | Support controlled infrastructure provisioning and teardown using infrastructure as code, with isolated operational and experimental configurations and state. | Must |
-| FR-017 | Maintain version-controlled desired infrastructure configuration and reusable automation in Git, with sensitive operational configuration and privileged deployment workflows separated from public content. | Must |
+| FR-017 | Maintain version-controlled desired infrastructure configuration and reusable automation in one public monorepo where safe; separate restricted inputs and privileged execution from public contribution and validation workflows. | Must |
 | FR-018 | Support automated infrastructure validation and configuration testing, with controlled CI/CD approval for operational changes, including dependency updates. | Must |
 | FR-019 | Support deployment and management of containerized applications in appropriately separated environments. | Must |
 | FR-020 | Support Kubernetes for application orchestration and engineering practice. | Future |
@@ -155,7 +155,7 @@ Nonfunctional requirements define how the infrastructure must perform and be man
 | --- | --- |
 | NFR-009 | Repeated configuration automation should not introduce unintended changes. |
 | NFR-010 | Significant infrastructure changes must be traceable through Git or documented change records. |
-| NFR-011 | Operational systems must have sufficient documentation for maintenance and recovery; publish one authoritative security-reviewed engineering documentation set, while keeping sensitive operational values, private inventories and privileged workflows restricted. |
+| NFR-011 | Maintain authoritative design, as-built inventory, system documentation and recovery evidence; publish reviewed non-sensitive records including internal infrastructure IPAM by default. Restrict sensitive fields, secrets, state and privileged execution. |
 
 ### Capacity and Cost
 
@@ -228,7 +228,7 @@ Examples:
 | FR-022 | Demonstrate functional service alerts and independent outage detection. |
 | NFR-007 | Successfully complete a documented backup restoration test. |
 | NFR-008 | Demonstrate independent household internet recovery using the ISP router and offline instructions without privileged infrastructure access; record elapsed recovery time and verify protected networks remain isolated. |
-| NFR-011 | Review public documentation and code for sensitive information and verify private operational information remains restricted. |
+| NFR-011 | Review published inventory, documentation, code and Git history against the disclosure policy; verify that restricted material and privileged execution remain protected. |
 
 Detailed verification procedures will be defined in the verification plan.
 
@@ -238,6 +238,7 @@ Detailed verification procedures will be defined in the verification plan.
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.6 | December 2, 2026 | Refine FR-017 and NFR-011 for reviewed actual inventory and protected execution. |
 | 0.5 | December 1, 2026 | Incorporate risk-assessment treatments: household continuity, public-service identity boundary, controlled updates and later off-site recovery. Existing IDs retained. |
 | 0.4 | November 30, 2026 | Reconcile approved detailed design; revise scope, priorities, failure boundaries, identity, media, automation, and publication requirements. FR-011 retired; all IDs preserved. |
 | 0.3 | November 29, 2026 | Previous requirements baseline. |

@@ -1,7 +1,7 @@
 # Deblois Tech — Infrastructure & Platform Charter
 
-**Version:** 0.4
-**Date:** November 30, 2026  
+**Version:** 0.5
+**Date:** December 2, 2026
 
 ---
 
@@ -68,7 +68,7 @@ A full duplicate production environment is not required. The degree of separatio
 
 ### 3.4 Engineering Portfolio
 
-Maintain one authoritative, publicly shareable engineering documentation set and reusable infrastructure code in `deblois-infra`. Keep actual operational inventories, sensitive configurations, and privileged deployment workflows private when required. Store credentials and infrastructure state in protected storage outside source control. Public material must be reviewed before publication and distinguish design intent from implemented and verified results.
+Maintain one authoritative public engineering monorepo, `deblois-infra`, including design, reviewed as-built inventories, operational documentation and reusable infrastructure code. Public by default, restricted by necessity: protect sensitive data and privileged execution rather than relying on obscurity. Credentials and infrastructure state stay outside Git. A private repository is optional only for demonstrated restricted version-control needs. Review publications and distinguish design intent from implemented and verified results.
 
 ## 4. Future Expansion
 
@@ -94,6 +94,7 @@ Individual additions do not require amendments to this charter unless they mater
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.5 | December 2, 2026 | Adopt public-first monorepo and restricted-by-necessity publication policy. |
 | 0.4 | November 30, 2026 | Align scope and operating model with approved detailed design; establish public engineering portfolio objective. |
 | 0.3 | November 28, 2026 | Previous charter baseline. |
 

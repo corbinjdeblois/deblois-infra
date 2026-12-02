@@ -1,10 +1,10 @@
 # Deblois Tech — Security & Risk Assessment
 
 **Document:** 05 — Security & Risk Assessment  
-**Version:** 1.0  
-**Date:** December 1, 2026  
+**Version:** 1.1
+**Date:** December 2, 2026
 **Status:** Design-stage assessment; treatments approved in principle; controls and residual risk not yet verified  
-**Parent documents:** [Charter v0.4](01-definition-charter.md) · [Requirements v0.5](02-definition-requirements.md) · [HLD v0.9](03-design-high-level.md) · [LLD v1.1](04-design-low-level.md)
+**Parent documents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.0](03-design-high-level.md) · [LLD v1.2](04-design-low-level.md)
 
 ---
 
@@ -128,8 +128,9 @@ flowchart TB
     remote -->|"Encrypted VPN"| fw
     sync -->|"Scoped outbound synchronization"| cloud
     publicgit --> validation["Unprivileged hosted validation"]
-    publicgit -->|"Reviewed pinned source"| privategit["Private operational repo when needed"]
-    privategit -->|"Approved jobs"| auto
+    publicgit -->|"Reviewed pinned source"| trusted["Authorized local or isolated trusted execution"]
+    protected["Protected runtime inputs"] --> trusted
+    trusted -->|"Approved jobs"| auto
     media -.-> denied["Operational AD access denied"]
     mgmt -.-> heartbeat["Independent external heartbeat monitor"]
     local -.-> backup["Independent backup storage"]
@@ -146,6 +147,12 @@ flowchart TB
 | Environmental / dependency failure | Site disaster, power or ISP outage, unavailable administrator, cloud provider disruption | R-001, R-011, R-016, R-017, R-019 |
 
 The initial site has no guaranteed compute, switch, storage or power redundancy. An independent ISP router can address a local gateway failure, not an ISP-wide outage. Cloud services may have independent provider failures. No disaster-recovery capacity, public IP, licensing entitlement, functioning alert path or successful restoration is assumed until qualified.
+
+### 4.2 Public-first disclosure boundary (CR-023)
+
+Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
+
+Internal addressing and topology can aid lateral-movement reconnaissance after compromise; this exposure is consciously accepted subject to publication review and enforced controls. Public media/VPN paths still create exposure. R-015 remains 16 inherent / 8 target residual as a provisional qualitative target; review after actual disclosure/ingress changes, and reassess before operational acceptance. No reduction in other security controls is implied.
 
 ## 5. Risk register
 
@@ -212,7 +219,7 @@ Each row connects the threat and vulnerable condition to a concrete treatment an
 | R-012 | Incorrect VLAN tags, firewall rules, DHCP/DNS or WAN attachment breaks service or exposes networks. | Default-deny, explicit aliases, qualified switch/AP, isolated WAN bridge, IPv6 parity, controlled change, fallback and local rollback. | Verify permitted and prohibited paths, WAN isolation, DHCP/DNS separation, management recovery and household fallback before cutover. |
 | R-013 | 16 GiB host cannot safely sustain all target workloads; CPU, RAM or disk contention affects CORE. | No deliberate RAM overcommit; measured resource admission, stop SANDBOX first, monitor contention and pool capacity, expand when justified. | Measure baseline and concurrent workload performance; verify usable reserve, service health and limits before adding workloads. |
 | R-014 | Untrusted residential, guest or IoT devices access critical services. | Separate zones, guest client isolation, explicit media paths, endpoint firewalls, restricted management, approved domain pilot exceptions only. | Verify Guest/IoT cannot reach management or AD and only intended services are reachable. Validate same-VLAN limitations. |
-| R-015 | Public Git history, logs, state, screenshots or configuration disclose secrets or operational data. | One public design/reusable-code repo; private live values/workflows when necessary; illustrative identifiers, secret scanning and publication review; rotate exposed credentials. | Review changed files and history; verify public examples contain no secrets, live endpoints or private inventory; record scan/review results. |
+| R-015 | Public Git history, inventory, logs, state, screenshots or configuration disclose sensitive data or provide reconnaissance for a later compromise. | Reviewed actual internal IPAM and non-sensitive configuration permitted; restrict sensitive fields, scan for secrets, review combinations of disclosures and rotate exposed credentials. Enforce segmentation/authentication independently of address secrecy. | Review changes/history, validate publication exclusions and runner isolation, record scan/review results. |
 | R-016 | ISP, gateway or VPN failure removes remote access; stolen device/key may enable unauthorized access. | Unique per-device WireGuard keys, revocation, split tunnel and scoped routes, service-level MFA where supported, encrypted trusted endpoints and local console. No native WireGuard interactive MFA or independent remote console assumed. | Verify authorized and denied routes, revocation and supported MFA; demonstrate local recovery. If stronger user authentication is required, approve alternative before activation. |
 | R-017 | Monitoring is co-located with failed services or only checks process health. | Functional black-box checks plus internal metrics/logs; independent external heartbeat/notification; minimal baseline checks before full observability stack. | Simulate a service failure and loss of heartbeat; verify actionable notifications through an independent path. |
 | R-018 | Unconfirmed entitlement, incompatible feature or end-of-support software introduces operational/legal/security risk. | Confirm production Windows/CAL rights, supported OS/agent/provider versions and actual licensing; document upgrade plan and optional licensed features. | Record entitlement and compatibility privately; verify supported configuration before operational use. |
@@ -277,7 +284,7 @@ flowchart LR
     verify --> rollback["Rollback if required"]
 ```
 
-Keep public code reusable and parameterized; do not run public/untrusted jobs on privileged self-hosted runners. Separate state and permissions for FOUNDATION, CORE and SANDBOX. Protect state outside Git with locking, encryption, version recovery and access controls. Keep deployment secrets separate, restrict credentials, redact logs and review operational plans. Validate dependency updates promptly; automatic detection does not authorize automatic production deployment. A pinned dependency can still be vulnerable or malicious, so review and patch it deliberately.
+Keep public code reusable and parameterized; do not register privileged runners to the public repository or run its workflows on them. Execute a reviewed pinned revision locally, or use an isolated trusted workflow with a minimal private execution repository only if needed. Separate state and permissions for FOUNDATION, CORE and SANDBOX. Protect state outside Git with locking, encryption, version recovery and access controls. Keep deployment secrets separate, restrict credentials, redact logs and review operational plans. Validate dependency updates promptly; automatic detection does not authorize automatic production deployment. A pinned dependency can still be vulnerable or malicious, so review and patch it deliberately.
 
 ### 6.4 Backup and recovery maturity
 
@@ -308,7 +315,7 @@ The following table is the handoff to the Implementation and Verification Plans.
 | Infrastructure automation and CI/CD | Reviewed code, environment-specific access/state, protected secrets, safe change approval, dependency review; trusted runner boundary before privileged execution | Automated vulnerability scanning, ephemeral runners and centralized secrets | R-006, R-007, R-008, R-015 |
 | Observability | Basic service checks and backup-failure awareness as relevant; functional probes and independent alerting before claiming monitoring capability | Dedicated metrics/logging stack, richer alerts and service dashboards | R-010, R-013, R-017 |
 | Recovery | Independent backup media, protected keys/credentials, documented restoration and successful representative restore before reliance | Separate physical PBS, encrypted off-site 3-2-1 recovery (required later) | R-001, R-009, R-010, R-011 |
-| Public portfolio | Review content and Git history, remove secrets and sensitive operational identifiers, distinguish plan from verified results | Automated publication/security checks and documented sanitized case studies | R-015 |
+| Public portfolio | Review content and Git history, allow reviewed non-sensitive inventory; remove secrets and sensitive operational identifiers, distinguish plan from verified results | Automated publication/security checks and documented sanitized case studies | R-015 |
 
 If a gate fails, defer or restrict the affected capability (for example, keep Jellyfin local rather than exposing it). Do not treat an optional future PAW, PBS or off-site copy as a prerequisite for unrelated initial configuration. Do not treat absent mandatory controls as accepted by default.
 
@@ -355,7 +362,7 @@ These are delivery-backlog inputs, not authorization to purchase equipment or in
 
 Review this assessment at least annually and whenever a material architectural change, incident, security advisory, new public service, identity integration, licensing change, relocation, or failed recovery test alters the risk profile. Record the owner, affected risk ID, evidence, updated likelihood/impact, acceptance decision and review trigger. Do not overwrite the history of previous accepted risk; maintain changes through Git and relevant restricted operational records.
 
-For an incident, prioritize containment, preservation of necessary evidence, credential revocation where relevant, recovery from known-good state and subsequent risk reassessment. Actual incident response procedures and detailed restoration steps belong in operational runbooks, not this assessment. Keep sensitive vulnerability findings, live configurations, credentials and personal data out of public documentation. A public portfolio can include sanitized risk reasoning, mitigation design and verified outcomes without publishing exploitable operational details.
+For an incident, prioritize containment, preservation of necessary evidence, credential revocation where relevant, recovery from known-good state and subsequent risk reassessment. Actual incident response procedures and detailed restoration steps belong in operational runbooks, not this assessment. Keep sensitive vulnerability findings, restricted configuration fields, credentials and personal data out of public documentation. Reviewed non-sensitive actual internal configuration may be published. A public portfolio can include sanitized risk reasoning, mitigation design and verified outcomes without publishing exploitable operational details.
 
 ### 8.2 Parent document reconciliation and lifecycle handoff
 
@@ -363,6 +370,7 @@ For an incident, prioritize containment, preservation of necessary evidence, cre
 | --- | --- |
 | CR-020 — Household internet continuity | Requirements v0.5, HLD v0.9 and LLD v1.1 specify independent ISP-router fallback, offline nontechnical guide and provisional recovery target. |
 | CR-021 — Application authentication boundary | Requirements v0.5, HLD v0.9 and LLD v1.1 specify independent operational Jellyfin authentication and isolated directory experimentation. |
+| CR-023 — Public-first monorepo | Reviewed actual IPAM, colocated templates, grouped executable code and isolated privileged execution; R-015 treatment refined. |
 | CR-022 — Privileged administrative environment | HLD v0.9 and LLD v1.1 include future dedicated administrative VM and trust/qualification constraints. |
 | Related consistency refinements | Later off-site recovery requirement, controlled dependency updates, current parent references and sole public LLD policy incorporated. Charter v0.4 remains valid. |
 
@@ -373,7 +381,7 @@ For an incident, prioritize containment, preservation of necessary evidence, cre
 | Ready-to-build review | Confirm selected initial scope, design, risks, dependencies and applicable gates. Do not require unrelated future capabilities. |
 | Implementation and operations | Record actual configurations privately, publish sanitized engineering evidence, verify controls and reassess residual risk before reliance. |
 
-No hardware, licensing, ISP or service compatibility has been independently verified by this document. No scan, deployment, recovery test, vulnerability finding or operational acceptance is claimed. Design diagrams are logical and illustrative; exact interfaces, addresses, secrets and operational recovery instructions remain restricted.
+No hardware, licensing, ISP or service compatibility has been independently verified by this document. No scan, deployment, recovery test, vulnerability finding or operational acceptance is claimed. Design diagrams are logical and illustrative; reviewed actual internal interfaces and addresses may be published in inventory; secrets and sensitive recovery instructions remain restricted.
 
 ---
 
@@ -381,6 +389,7 @@ No hardware, licensing, ISP or service compatibility has been independently veri
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | December 2, 2026 | CR-023: refine R-015 disclosure treatment and privileged execution boundary; retain provisional risk scores. |
 | 1.0 | December 1, 2026 | Initial approved design-stage assessment; 19 risks, asset classification, treatments, progressive controls, conditional residual targets and lifecycle handoff. |
 
 **Document Maintenance:** Maintain this assessment alongside the authoritative public design. Review after material change or incident and at least annually. Keep sensitive operational evidence separately. The Implementation Plan and Verification & Acceptance Plan define execution and validation, respectively.

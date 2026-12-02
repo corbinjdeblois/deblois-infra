@@ -1,16 +1,16 @@
 # Deblois Tech — Implementation Plan
 
 **Document:** 06 — Delivery Planning  
-**Version:** 1.0  
-**Date:** December 2, 2026  
+**Version:** 1.1
+**Date:** December 2, 2026
 **Status:** Proposed delivery baseline; implementation authorization pending Document 07 and ready-to-build review  
-**Parents:** [Charter v0.4](01-definition-charter.md) · [Requirements v0.5](02-definition-requirements.md) · [HLD v0.9](03-design-high-level.md) · [LLD v1.1](04-design-low-level.md) · [Security & Risk Assessment v1.0](05-design-security-risk.md)
+**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.0](03-design-high-level.md) · [LLD v1.2](04-design-low-level.md) · [Security & Risk Assessment v1.1](05-design-security-risk.md)
 
 ---
 
 ## 1. Purpose and delivery strategy
 
-This document defines how the approved infrastructure design will be delivered through independent, verifiable work packages. It is the authoritative delivery strategy, not the live task database, an installation manual, or an assertion that any hardware or service is operational. Document 04 defines technical design; Document 05 establishes risk treatments and activation gates; Document 07 will define test cases and acceptance evidence. Actual configuration, commands and restricted runbooks are created during implementation.
+This document defines how the approved infrastructure design will be delivered through independent, verifiable work packages. It is the authoritative delivery strategy, not the live task database, an installation manual, or an assertion that any hardware or service is operational. Document 04 defines technical design; Document 05 establishes risk treatments and activation gates; Document 07 will define test cases and acceptance evidence. Actual configuration, commands and runbooks are created during implementation; restrict sensitive material only where necessary.
 
 **Delivery principles**
 
@@ -104,7 +104,7 @@ These diagrams show major relationships for readability; the work-package and ga
 
 ## 4. Work package catalogue
 
-Each issue will contain objective, ordered tasks, dependencies, relevant requirement/risk references, expected evidence and rollback. Sub-issues are created only when independently actionable, not for every shell command. Package closure requires all mandatory subtasks and applicable Document 07 checks to pass, with evidence recorded. Specific test IDs will be assigned in Document 07; they are not invented here. Public issue evidence must be sanitized; actual credentials, addresses, logs and recovery details remain restricted. No checkboxes below are evidence of completion.
+Each issue will contain objective, ordered tasks, dependencies, relevant requirement/risk references, expected evidence and rollback. Sub-issues are created only when independently actionable, not for every shell command. Package closure requires all mandatory subtasks and applicable Document 07 checks to pass, with evidence recorded. Specific test IDs will be assigned in Document 07; they are not invented here. Public issue evidence must be sanitized; reviewed internal infrastructure addresses may be public; credentials, sensitive identifiers, raw logs and sensitive recovery details remain restricted. No checkboxes below are evidence of completion.
 
 | ID | Scope | Work package | Required prerequisites (AND) |
 | --- | --- | --- | --- |
@@ -159,6 +159,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 - [ ] Seed issues and dependencies.
 - [ ] Configure hosted workflow and generated Mermaid dashboard.
 - [ ] Exercise close/reopen and OR scenarios.
+- [ ] Document tracker use and manual fallback in `planning/README.md`; record actual test evidence in `operations/verification/WP-001-tracker.md`.
 
 **Completion evidence:** Dashboard reflects verified issue states; no infrastructure access; manual fallback documented.
 
@@ -169,7 +170,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 
 - [ ] Inventory existing PC, optional server, disks, NICs and licenses.
 - [ ] Inspect disk health, virtualization, memory, Ethernet and power.
-- [ ] Record private inventory.
+- [ ] Populate reviewed `inventory/hardware.md` and relevant inventory records; store restricted fields separately.
 - [ ] Compare candidate hardware and select eligible path.
 
 **Completion evidence:** At least one qualified host candidate; missing hardware recorded as gates.
@@ -232,7 +233,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 **Traceability:** FR-002, FR-004, NFR-004; R-002, R-012.
 
 - [ ] Identify switch models and supported VLANs.
-- [ ] Map ports, cables and NICs privately.
+- [ ] Map ports, cables and NIC roles in reviewed `inventory/switch-ports.md`; restrict sensitive identifiers.
 - [ ] Configure switch management and restricted trunk/access roles in staging.
 - [ ] Label equipment.
 - [ ] Preserve known-good configuration.
@@ -457,7 +458,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 
 - [ ] Create hosted validation workflows.
 - [ ] Pin third-party actions and review dependencies.
-- [ ] Configure trusted private runner and scoped network/credentials.
+- [ ] Configure authorized local execution or isolated trusted runner and scoped network/credentials; private execution repository only if required.
 - [ ] Verify approval and untrusted-job exclusion.
 - [ ] Enable update proposals.
 - [ ] Adopt reviewed automation incrementally for eligible operational resources.
@@ -646,7 +647,7 @@ A gate may be implemented as a small GitHub issue, or as a scoped prerequisite i
 | G-11 | Hybrid compatibility | Validate tenant features, agent OS, sync scope, device identity compatibility and cloud-only recovery before sync. |
 | G-12 | Observability compatibility | Select supported exporters, collectors, notification and independent heartbeat service. |
 | G-13 | IaC compatibility | Verify provider/backend, scoped API access, lock/version/restore support and approved dependency sources. |
-| G-14 | Privileged deployment readiness | Verify private repo, trusted runner boundaries, scoped credentials and enforceable approval under chosen plan; no infrastructure credentials in public repo. |
+| G-14 | Privileged deployment readiness | Verify authorized local execution or isolated trusted workflow, scoped credentials and enforceable approval; no privileged runner registered to public repo; private repo only if required by execution design. |
 | G-15 | Extra host available | Qualified hardware and justified extra capacity; quorum design required if clustered. |
 | G-16 | Replacement host available after deployment | Qualified replacement and approved migration window; if selected from start, migration is not applicable. |
 | G-17 | Off-site target | Independent encrypted target and accessible recovery key; required later, initial site-loss risk accepted. |
@@ -696,7 +697,7 @@ flowchart TD
     class stop,rollback failure
 ```
 
-Preserve private host/network/storage inventory, supported AD recovery material, VM configs and service dependencies. Confirm CPU/firmware/driver support, disk controller mode and filesystem/storage import procedures; do not assume a physical drive move preserves interface names or bootability. Test destination management before connecting household traffic; maintain independent ISP routing contingency. Shut down dependents before foundation services; avoid running duplicated active DCs or conflicting DHCP gateways. Restore foundation, AD/DNS, dependent applications and monitoring in dependency order; repeat applicable acceptance tests, including backup and cloud independence. Keep source and independent backups usable until acceptance. If rollback requires moving the drives back, document that limitation and a separately verified restore alternative. Reconcile inventory, Git desired state and actual configuration; do not claim zero downtime.
+Preserve reviewed host/network/storage inventory and restricted recovery fields, supported AD recovery material, VM configs and service dependencies. Confirm CPU/firmware/driver support, disk controller mode and filesystem/storage import procedures; do not assume a physical drive move preserves interface names or bootability. Test destination management before connecting household traffic; maintain independent ISP routing contingency. Shut down dependents before foundation services; avoid running duplicated active DCs or conflicting DHCP gateways. Restore foundation, AD/DNS, dependent applications and monitoring in dependency order; repeat applicable acceptance tests, including backup and cloud independence. Keep source and independent backups usable until acceptance. If rollback requires moving the drives back, document that limitation and a separately verified restore alternative. Reconcile inventory, Git desired state and actual configuration; do not claim zero downtime.
 
 ## 7. Security, change control and acceptance checkpoints
 
@@ -729,7 +730,7 @@ flowchart LR
 
 ### 8.1 Bootstrap and ownership
 
-The tracker is the first practical engineering deliverable after ready-to-build approval. Begin with this Markdown and manual status tracking, then create the tracker, seed the issues, validate its behaviour and close WP-001 in the tracker itself. No physical infrastructure is needed. The public `deblois-infra` repository is authoritative for sanitized work-package issues and their status; the implementation plan is the strategy baseline. Private inventory and sensitive implementation details remain outside the public tracker. GitHub Projects is an optional visual board, not another authoritative state database.
+The tracker is the first practical engineering deliverable after ready-to-build approval. Begin with this Markdown and manual status tracking, then create the tracker, seed the issues, validate its behaviour and close WP-001 in the tracker itself. No physical infrastructure is needed. The public `deblois-infra` repository is authoritative for sanitized work-package issues and their status; the implementation plan is the strategy baseline. Reviewed inventory resides in `inventory/`; sensitive implementation details remain outside the public tracker. GitHub Projects is an optional visual board, not another authoritative state database.
 
 | Level | Representation | Purpose |
 | --- | --- | --- |
@@ -790,14 +791,14 @@ README.md                              # Link to implementation status
 planning/
   implementation-dependencies.yml       # Reviewed IDs, edge semantics and scope
   implementation-dashboard.md          # Generated; do not edit manually
-scripts/python/
+executable-infrastructure/scripts/python/
   update_implementation.py              # Pure evaluator + GitHub adapter
   tests/                                # Graph and event test fixtures
 .github/workflows/
   implementation-tracker.yml            # Hosted repository-metadata workflow
 ```
 
-Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned reviewed dependencies and narrowly scoped repository permissions. No infrastructure secrets, API tokens for Proxmox, private inventory or private runner connectivity. Read issue state, write only derived labels and generated dashboard where approved. Separate read-only validation from write operations when practical. Use concurrency control and idempotent writes; avoid loops caused by generated labels or commits. Handle event-driven updates (close/reopen, relevant edits), manual refresh and initial seeding; ensure dependency changes trigger regeneration or manual refresh. Do not execute commands or render unsanitized content from public issue text. Use approved repository write path/branch protection (e.g. generated PR if direct write disallowed); test under actual account features. A failed refresh must not silently claim current data; display last successful refresh and error visibility. Preserve manual operation if API/workflow unavailable. This planning-only workflow does not constitute privileged infrastructure CI/CD.
+Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned reviewed dependencies and narrowly scoped repository permissions. No infrastructure secrets, API tokens for Proxmox, restricted inventory fields or privileged runner connectivity. Read issue state, write only derived labels and generated dashboard where approved. Separate read-only validation from write operations when practical. Use concurrency control and idempotent writes; avoid loops caused by generated labels or commits. Handle event-driven updates (close/reopen, relevant edits), manual refresh and initial seeding; ensure dependency changes trigger regeneration or manual refresh. Do not execute commands or render unsanitized content from public issue text. Use approved repository write path/branch protection (e.g. generated PR if direct write disallowed); test under actual account features. A failed refresh must not silently claim current data; display last successful refresh and error visibility. Preserve manual operation if API/workflow unavailable. This planning-only workflow does not constitute privileged infrastructure CI/CD.
 
 ### 8.4 Tracker acceptance scenarios
 
@@ -814,6 +815,14 @@ Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned 
 | Public contribution or unsafe text | No execution of contributor code or disclosure of private data |
 
 These are required tracker acceptance scenarios; Document 07 will assign test references and evidence format. Work-package IDs in this plan are not GitHub issue numbers.
+
+### 8.5 Repository and as-built documentation during delivery
+
+Use the Document 04 Section 13 public monorepo layout. All executable infrastructure and automation (including tracker Python and tests) live under `executable-infrastructure/`; `.github/` stays at root. `planning/` retains tracker data and user guidance. Templates are colocated with the corresponding records. Add no separate engineering history folder; Git and issues record history.
+
+Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
+
+On each work package, update relevant living inventory (`inventory/ipam.md`, `hardware.md`, `virtual-machines.md`, `switch-ports.md`, `services.md`) and `systems/` records for changed infrastructure, linking rather than copying code and inventory. Write or revise a runbook when a repeatable operation/recovery needs it. Record actual acceptance results in `operations/verification/` or a linked issue for small tasks; significant incidents go in `operations/incidents/`. Record design deviations in the existing decision register or `docs/decisions/`, and update affected design docs. Use `.github/ISSUE_TEMPLATE/work-package.md` for completion evidence. WP-001 needs the tracker README, code/tests, dashboard, issue template, verification record and fallback instructions; no IPAM entry unless resources are actually allocated. Review public content, commit and close only after applicable Document 07 tests pass. No separate documentation work package or changed gate sequence is required.
 
 ## 9. Future enhancement policy
 
@@ -856,4 +865,5 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | December 2, 2026 | CR-023: align documentation completion, inventory and tracker paths; preserve work packages and gates. |
 | 1.0 | December 2, 2026 | Establish dependency-driven delivery, progressive automation, conditional hardware and migration paths, capability gates and tracker bootstrap. |
