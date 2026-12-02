@@ -1,9 +1,9 @@
 # Deblois Tech — Low-Level Infrastructure Design
 
 **Document:** 04 — Detailed Technical Design  
-**Version:** 1.0 (design baseline; pending parent reconciliation and readiness review)  
-**Date:** November 30, 2026  
-**Parent documents:** Project Charter v0.3; Requirements Specification v0.3; High-Level Architecture Design v0.7  
+**Version:** 1.1 (reconciled design baseline; readiness review pending)  
+**Date:** December 1, 2026  
+**Parent documents:** [Charter v0.4](01-definition-charter.md); [Requirements v0.5](02-definition-requirements.md); [HLD v0.9](03-design-high-level.md)  
 
 ---
 
@@ -13,7 +13,7 @@ This document defines the detailed target architecture for Deblois Tech, a perso
 
 The design supports real operational services while enabling controlled infrastructure experimentation. It is intentionally extensible: one primary host and zero or more additional eligible hosts, with no fixed number of VMs, applications or cluster members required.
 
-This is a greenfield target, not an assessment of the current Proxmox configuration. The design is approved in principle, not a record of installed equipment or successful tests. Provisional allocations, licensing, hardware compatibility and external dependencies must be validated before implementation. Differences from the parent documents are recorded in Section 17. The approved changes take precedence for this detailed design pending formal revision of those documents.
+This is a greenfield target, not an assessment of the current Proxmox configuration. The design is approved in principle, not a record of installed equipment or successful tests. Provisional allocations, licensing, hardware compatibility and external dependencies must be validated before implementation. Parent documents have been reconciled; Section 17 preserves the change history. Risk treatments are defined in [Document 05](05-design-security-risk.md).
 
 This document does not prescribe the installation sequence, migration steps, command-by-command build, maintenance runbooks or detailed acceptance tests. Those belong in Documents 05–07 and operational documentation. Runtime startup and recovery dependencies are included because they are design properties.
 
@@ -36,7 +36,7 @@ This document does not prescribe the installation sequence, migration steps, com
 
 FOUNDATION is an IaC and recovery grouping, not a replacement for the CORE/SANDBOX operating model or a single network segment. MEDIA and DMZ are restricted network zones supporting an operational service; they are not experimental environments.
 
-Photo management (Immich) is excluded from current scope. Intune, Kubernetes, advanced Entra policies, additional nodes, centralized secrets platforms, self-service provisioning and off-site recovery expansion are future capabilities, subject to resources and licensing. Long-term mandatory learning capabilities do not imply simultaneous deployment.
+Photo management (Immich) is excluded from current scope. Intune, Kubernetes, advanced Entra policies, additional nodes, centralized secrets platforms and self-service provisioning are future capabilities, subject to resources and licensing. Off-site recovery for irreplaceable data is a required later maturity capability. Long-term mandatory learning capabilities do not imply simultaneous deployment.
 
 ## 2. Physical architecture and inventory
 
@@ -46,11 +46,11 @@ Photo management (Immich) is excluded from current scope. Intune, Kubernetes, ad
 | --- | --- | --- |
 | Primary compute | Dedicated former desktop; Intel Core i7-8700, 6 cores / 12 threads | Identified |
 | Memory | 16 GiB installed, approximately 15.5 GiB visible to Proxmox | Confirm at build |
-| Bulk storage | Existing 2 TB Toshiba DT01ACA200 HDD; reported SMART pass | Recheck disk health |
+| Bulk storage | Existing 2 TB HDD; reported SMART pass | Recheck disk health |
 | System/VM storage | 1 TB SSD proposed | Not acquired / verified |
 | Ethernet | `nic0` active, `nic1` inactive in prior screenshot; wireless interface unused | Physical ports, drivers and speeds unverified |
 | Switching | Existing Cisco managed L2 and L3-capable switches | Models, port speeds, power and feature set TBD |
-| ISP gateway | NorthernTel equipment | Handoff, bridge/passthrough, public addressing and IPv6 TBD |
+| ISP gateway | Existing ISP equipment | Handoff, bridge/passthrough, public addressing and IPv6 TBD |
 | Wi-Fi | VLAN-capable AP, separately powered | Model and power standard TBD |
 | Backup | Independent external HDD | Not acquired / sized |
 | Additional compute | Older laptops available for potential reuse; possible 64 GiB server with small SSD | Optional, not assumed |
@@ -87,7 +87,7 @@ The AP bridges SSIDs onto VLANs and is powered by its supported adapter or a com
 
 ### 2.3 Availability and expansion
 
-A single host is the initial design. Proxmox, its storage, and OPNsense are shared failure dependencies. Planned hypervisor maintenance or failure can interrupt household internet, local services and remote administration; this is explicitly accepted rather than hidden by an availability claim. Microsoft cloud services remain independently hosted and accessible through another internet connection.
+A single host is the initial design. Proxmox, its storage, and OPNsense are shared failure dependencies. Planned hypervisor maintenance or failure can interrupt household internet, local services and remote administration; this is explicitly accepted rather than hidden by an availability claim. Microsoft cloud services remain independently hosted and accessible through another internet connection. The original ISP router provides the manual basic household continuity path described in Section 5.7. Network infrastructure and its physical host dependency are critical for availability.
 
 Additional hosts are optional. Prefer CORE on reliable primary compute and SANDBOX on additional qualified compute where practical; placement is not the security boundary. A larger server may replace or supplement the desktop after qualification. Start standalone; a two-node cluster needs an independent quorum strategy (such as a QDevice) or should remain standalone. Three or more nodes still require majority quorum, qualified wired networking and suitable storage/recovery. Do not assume HA, Ceph, shared storage, live migration or automatic failover. Destructive cluster experiments belong in separate disposable infrastructure.
 
@@ -122,9 +122,10 @@ The table is an extensible target inventory, not a requirement to run every VM o
 | 300 | proxy-01 | DMZ | 1 | 1 | 16 | Required for published media |
 | 400 | mon-01 | MANAGEMENT | 2 | 4 | 64 | Operational when deployed |
 | 410 | runner-01 | AUTOMATION | 2 | 2 | 32 | On demand / scheduled availability |
+| 420 | paw-01 | Restricted MANAGEMENT | 2 | 4 | 64 | Future; on demand |
 | 500 | lab-win-01 | SANDBOX | 4 | 4 | 64 | Manual |
 | 510 | lab-docker-01 | SANDBOX | 2 | 2 | 32 | Manual |
-| **Total** | | | **21** | **33** | **480** | All listed guests |
+| **Total** | | | **23** | **37** | **544** | All listed guests |
 
 **Final-review adjustment:** The originally discussed 2 GiB firewall allocation is increased to 4 GiB because OPNsense's virtual-installation documentation specifies at least 3 GB. This is a conservative provisional allocation, not a throughput guarantee. Microsoft's Cloud Sync agent requires at least 4 GB RAM on a supported domain-joined Windows Server and does not support Server Core. The synchronization VM therefore uses a supported full installation. Windows Server OS and guest workloads may need more resources than these estimates. See Section 19.
 
@@ -134,12 +135,12 @@ Monitoring data, ISO/template storage, snapshots, media disks, host overhead and
 | --- | ---: | --- |
 | Firewall and AD | 10 GiB | Fits nominally on 16 GiB |
 | Firewall, AD and media | 14 GiB | Only 2 GiB nominal headroom; below target; conditional on measurements or reduced validated sizing |
-| All listed guests | 35 GiB | Not feasible on 16 or 32 GiB without reducing concurrency |
-| All listed guests on possible 64 GiB host | 35 GiB | 29 GiB nominal remaining, subject to actual overhead and host qualification |
+| All listed guests | 39 GiB | Not feasible on 16 or 32 GiB without reducing concurrency |
+| All listed guests on possible 64 GiB host | 39 GiB | 25 GiB nominal remaining, subject to actual overhead and host qualification |
 
 The actual reported usable memory is closer to 15.5 GiB. The 16 GiB design is not a promise that all required services can run simultaneously. Restrict concurrent workloads, use another qualified host or upgrade based on evidence; do not reduce a component below supported requirements. The detailed rollout schedule belongs in Document 06.
 
-Initial CPU allocation guardrail: approximately two guest vCPUs per physical core (12 vCPUs on the current six-core host) for concurrent workloads until measured. vCPU assignment is not CPU reservation; 21 target vCPUs is an inventory total, not approved simultaneous load. Monitor sustained contention, host swapping, disk latency and service responsiveness. Investigate sustained CPU/RAM utilization above roughly 80%, storage pool usage at 70%, and service degradation. Storage data and metadata thresholds are detailed in Section 4. These are provisional investigation thresholds, not automatic purchasing triggers.
+Initial CPU allocation guardrail: approximately two guest vCPUs per physical core (12 vCPUs on the current six-core host) for concurrent workloads until measured. vCPU assignment is not CPU reservation; 23 target vCPUs is an inventory total, not approved simultaneous load. Monitor sustained contention, host swapping, disk latency and service responsiveness. Investigate sustained CPU/RAM utilization above roughly 80%, storage pool usage at 70%, and service degradation. Storage data and metadata thresholds are detailed in Section 4. These are provisional investigation thresholds, not automatic purchasing triggers.
 
 ### 3.3 Templates and cloning
 
@@ -171,7 +172,7 @@ flowchart TD
 | app-01 | 45 | 30 s | Yes if operational |
 | proxy-01 | 50 | 0 s | Yes if published |
 | mon-01 | 55 | 0 s | Yes if deployed |
-| runner-01 / SANDBOX | 60+ | N/A | No by default |
+| runner-01 / paw-01 / SANDBOX | 60+ | N/A | No by default |
 
 Shut down dependents before foundations; stop firewall last. Graceful guest shutdown is preferred. Startup delays are not health checks; actual dependencies, readiness and failure behavior must be tested. A running application may still be unhealthy. These numbers govern runtime VM lifecycle, not installation order.
 
@@ -229,22 +230,22 @@ Do not attach general workloads to the WAN bridge. Enforce switch and bridge VLA
 
 ### 5.2 Logical address plan
 
-The addresses below are proposed design allocations, not an as-built IPAM inventory. All gateway addresses are `.1` on their corresponding OPNsense interface. Validate overlaps with ISP, remote networks and VPN routes. `/24` is chosen for ease of administration and expansion rather than address conservation.
+The addresses below are illustrative RFC 1918 design allocations for the public portfolio, not live operational IPAM or a requirement to renumber the actual network. Preserve the allocation convention and record actual addresses privately. All gateway addresses are `.1` on their corresponding OPNsense interface. Validate overlaps with ISP, remote networks and VPN routes. `/24` is chosen for ease of administration and expansion rather than address conservation.
 
 | VLAN | Zone | IPv4 subnet | Status |
 | ---: | --- | --- | --- |
-| 10 | MANAGEMENT | 10.20.10.0/24 | Required |
-| 20 | CORE | 10.20.20.0/24 | Required |
-| 30 | SANDBOX | 10.20.30.0/24 | Required |
-| 40 | RESIDENTIAL | 10.20.40.0/24 | Required |
-| 50 | IOT | 10.20.50.0/24 | Required design |
-| 60 | GUEST | 10.20.60.0/24 | Required design |
-| 70 | STORAGE | 10.20.70.0/24 | Reserved |
-| 80 | CLUSTER | 10.20.80.0/24 | Reserved |
-| 90 | DMZ | 10.20.90.0/24 | Required for public media |
-| 110 | MEDIA | 10.20.110.0/24 | Restricted application backend |
-| 120 | AUTOMATION | 10.20.120.0/24 | Restricted execution zone |
-| N/A | VPN | 10.20.100.0/24 | Routed tunnel subnet, not a physical VLAN |
+| 10 | MANAGEMENT | 10.77.10.0/24 | Required |
+| 20 | CORE | 10.77.20.0/24 | Required |
+| 30 | SANDBOX | 10.77.30.0/24 | Required |
+| 40 | RESIDENTIAL | 10.77.40.0/24 | Required |
+| 50 | IOT | 10.77.50.0/24 | Required design |
+| 60 | GUEST | 10.77.60.0/24 | Required design |
+| 70 | STORAGE | 10.77.70.0/24 | Reserved |
+| 80 | CLUSTER | 10.77.80.0/24 | Reserved |
+| 90 | DMZ | 10.77.90.0/24 | Required for public media |
+| 110 | MEDIA | 10.77.110.0/24 | Restricted application backend |
+| 120 | AUTOMATION | 10.77.120.0/24 | Restricted execution zone |
+| N/A | VPN | 10.77.100.0/24 | Routed tunnel subnet, not a physical VLAN |
 
 IPv6 is a qualification item. If enabled, implement equivalent default-deny and service controls for IPv6, including WAN management isolation and guest segmentation; if not implemented, prevent unintended IPv6 forwarding and advertisements rather than assuming IPv4 firewall rules cover it. An unused native VLAN and trunk/tagging policy are defined per supported equipment; no operational traffic on VLAN 1.
 
@@ -277,13 +278,13 @@ Use static addresses for LAN gateway interfaces, hypervisors, switches, DCs and 
 | .100–.199 | Dynamic DHCP where required |
 | .200–.254 | Reserved capacity |
 
-The standard is adapted per network. No DHCP pool is necessary on a static-only zone; the emergency address must never overlap with a reservation or dynamic pool. Proposed initial design addresses: `sw-01` 10.20.10.2, `pve-01` 10.20.10.10, `dc-01` 10.20.20.20, `sync-01` 10.20.20.21, `media-01` 10.20.110.50, `app-01` 10.20.20.50, `proxy-01` 10.20.90.50, `mon-01` 10.20.10.50, `runner-01` 10.20.120.50. Addresses beyond previously agreed examples are provisional allocations for design consistency.
+The standard is adapted per network. No DHCP pool is necessary on a static-only zone; the emergency address must never overlap with a reservation or dynamic pool. Illustrative initial design addresses: `sw-01` 10.77.10.2, `pve-01` 10.77.10.10, `dc-01` 10.77.20.20, `sync-01` 10.77.20.21, `media-01` 10.77.110.50, `app-01` 10.77.20.50, `proxy-01` 10.77.90.50, `mon-01` 10.77.10.50, `runner-01` 10.77.120.50. All listed addresses are illustrative; operational values are maintained in private inventory.
 
 Maintain a private, version-controlled `inventory/ipam.md` or machine-readable inventory with subnet, VLAN, address, hostname, role, assignment type, status, owner, and dependencies. Record actual MAC addresses and switch ports only in private inventory when needed. Future NetBox or equivalent may become the authoritative IPAM source. Do not maintain conflicting authoritative records.
 
 ### 5.4 DNS, DHCP and time
 
-OPNsense provides DHCP and general DNS via Unbound. AD-integrated DNS is authoritative for `ad.deblois.tech`; domain members use only AD-capable DNS resolvers. AD forwards non-authoritative queries to OPNsense. Do not configure public DNS as a secondary resolver on domain members. Non-domain devices use OPNsense, avoiding dependency on AD for ordinary household internet.
+OPNsense provides DHCP and general DNS via Unbound. AD-integrated DNS is authoritative for `ad.example.org`; domain members use only AD-capable DNS resolvers. AD forwards non-authoritative queries to OPNsense. Do not configure public DNS as a secondary resolver on domain members. Non-domain devices use OPNsense, avoiding dependency on AD for ordinary household internet.
 
 Where Residential contains both types of clients, default DHCP options point to OPNsense; approved domain clients receive AD DNS via per-client policy or documented endpoint configuration. Validate the selected DHCP implementation's per-client options. Do not silently assign AD DNS to the whole household. Use internal DNS records and split DNS for local media and approved VPN lookups where supported. Public authoritative DNS remains externally hosted; do not publish internal AD records. Avoid forwarding loops. Configure trusted external time for the domain PDC emulator and domain hierarchy for members; ensure foundational host/firewall time does not depend circularly on AD.
 
@@ -325,7 +326,7 @@ Use named address/port aliases, including `DOMAIN_CLIENTS`, `AD_CONTROLLERS`, `A
 | WAN | Firewall | VPN listener only, and strictly required network control traffic |
 | WAN | DMZ reverse proxy | HTTPS 443 via explicit forwarding; HTTP 80 only if certificate/redirect method requires it |
 | DMZ proxy | MEDIA backend | Specific Jellyfin upstream port, normally TCP 8096; no access to AD or unrelated services |
-| MEDIA | CORE / MANAGEMENT | Deny initiation except explicitly justified monitoring/backup dependencies |
+| MEDIA | CORE / MANAGEMENT | Deny initiation; no operational AD/DNS or management access. Only explicitly scoped non-identity monitoring/backup exceptions if required and reviewed |
 | Sync agent | Microsoft cloud / designated DC | Documented outbound endpoints and AD dependencies only |
 | Monitoring collector | Managed targets | Approved exporter/API/SNMP probes using scoped identities |
 | Managed targets | Log collector | Authenticated protected log transport where supported |
@@ -352,7 +353,18 @@ Restrict broad AD dynamic RPC ports by source/destination and verify the complet
 
 ### 5.7 Emergency management
 
-Provide a physically secured switch access port in MANAGEMENT. Reserve a local static emergency address (proposed 10.20.10.99/24) outside dynamic allocation. Same-VLAN switching permits direct hypervisor access without routing, DHCP or DNS if the switch and host management plane still function. Use independent local credentials. If the network configuration or hypervisor is unavailable, use the physical console. A disabled emergency port must be locally recoverable; do not rely on a failed firewall to enable it. This is in-band break-glass, not true remote hardware out-of-band management.
+Provide a physically secured switch access port in MANAGEMENT. Reserve a local static emergency address (proposed 10.77.10.99/24) outside dynamic allocation. Same-VLAN switching permits direct hypervisor access without routing, DHCP or DNS if the switch and host management plane still function. Use independent local credentials. If the network configuration or hypervisor is unavailable, use the physical console. A disabled emergency port must be locally recoverable; do not rely on a failed firewall to enable it. This is in-band break-glass, not true remote hardware out-of-band management.
+
+### 5.8 Household continuity path
+
+```mermaid
+flowchart LR
+    inet["Internet / ISP handoff"] --> router["Original ISP router"]
+    router --> clients["Household devices only"]
+    host["Failed or isolated Proxmox host"] -.-> protected["Protected VLANs remain isolated"]
+```
+
+Retain the original ISP router as an independent manual fallback, subject to verified routing-mode recovery, ISP handoff, DHCP and Wi-Fi. No protected VLANs or infrastructure management interfaces are attached to the fallback household LAN. Provide an offline illustrated household runbook and labelled cabling so a nontechnical person can restore basic internet without privileged infrastructure credentials. Target 15 minutes under a functional ISP/router, subject to measured acceptance; full OPNsense and local-service restoration is separate. This design is not automatic failover. Exact cable changes and verification steps belong in Documents 06–07 and private operational instructions.
 
 ## 6. Active Directory and endpoint identity
 
@@ -360,16 +372,16 @@ Provide a physically secured switch access port in MANAGEMENT. Reserve a local s
 
 | Parameter | Design |
 | --- | --- |
-| Forest / domain | ad.deblois.tech |
+| Forest / domain | ad.example.org |
 | NetBIOS | DEBLOIS |
-| Alternative user UPN suffix | deblois.tech |
+| Alternative user UPN suffix | example.org |
 | DC | dc-01, VM 110, CORE |
 | DNS | AD-integrated; internal zone private |
 | DC count | One initially; future additional qualified DC optional |
 | AD Sites and Services | One initial site, relevant subnet mappings maintained |
 | Windows licensing | Supported, appropriately licensed production Server and applicable CALs; unresolved |
 
-One operational forest/domain is approved for everyday and low-risk pilot learning. OU scope is not an independent security boundary; domain administrators and domain-wide policies can affect the whole domain. Test only scoped changes on pilot objects. Schema, replication, trust, destructive GPO and identity-security experiments require a separate temporary isolated domain or nested lab with distinct credentials and no tenant sync. This is an explicit change to FR-003, not a claim that the original full identity isolation requirement is satisfied.
+One operational forest/domain is approved for everyday and low-risk pilot learning. OU scope is not an independent security boundary; domain administrators and domain-wide policies can affect the whole domain. Test only scoped changes on pilot objects. Schema, replication, trust, destructive GPO and identity-security experiments require a separate temporary isolated domain or nested lab with distinct credentials and no tenant sync. This satisfies the revised FR-003 design intent; the residual shared-domain exposure remains and must be tested.
 
 ### 6.2 Organizational units and policies
 
@@ -403,6 +415,8 @@ Use separate standard, administrative, service and emergency identities. Separat
 
 Use AGDLP (accounts → global role groups → domain-local resource groups → permissions) for AD resource access. Candidate role groups: `GG-IT-Directory-Admins`, `GG-IT-Server-Admins`, `GG-IT-Workstation-Admins`, `GG-Engineering-Users`, `GG-Sandbox-Users`, `GG-Automation-Operators`; VPN group only if a future identity-integrated solution needs it. Explicitly delegate only required rights. Directory/admin groups are not automatically equivalent to built-in Domain Admins.
 
+A future `paw-01` (VM 420) provides a dedicated Windows 11 Pro administrative environment, with 2 vCPU, 4 GiB RAM and a minimum 64 GiB OS disk, subject to valid licensing, supported platform requirements and measured capacity. Restrict access to trusted endpoints and approved management services; no everyday browsing, personal email or gaming. Use separate directory and member-system privilege scopes; retain independent local break-glass. This VM is not equivalent to a physically independent PAW and inherits hypervisor and endpoint compromise risk.
+
 Service accounts are role-specific, noninteractive unless required, and minimally privileged. Prefer gMSAs where supported, secure credential storage, and restricted delegation. Windows LAPS protects individual local administrator passwords. Separate daily-use and privileged credentials, and maintain independent local emergency accounts on systems that must be recoverable when AD fails.
 
 ## 7. Microsoft cloud and hybrid identity
@@ -418,7 +432,7 @@ flowchart LR
     test["Lab / privileged / service identities"] -.-> excluded["Excluded by default"]
 ```
 
-AD is authoritative for synchronized standard users. Automatically synchronize operational Standard Users OU; exclude privileged AD identities, service accounts and disposable test identities by default. Synchronize approved groups and operational devices as needed. Use explicit scope for an authorized unlicensed pilot identity before affecting the existing mailbox. Out-of-scope changes and deletions must be reviewed because sync may propagate deletions to the cloud. Enable available accidental-deletion protections and monitor sync errors. No general reverse provisioning or writeback is required initially.
+AD is authoritative for synchronized standard users. Automatically synchronize operational Standard Users OU; exclude privileged AD identities, service accounts and disposable test identities by default. Synchronize approved groups and operational devices as needed. Use explicit scope for an authorized unlicensed pilot identity in the existing tenant before affecting the existing mailbox. High-risk or destructive cloud identity tests require a separate isolated test tenant/environment if available, or remain deferred. Out-of-scope changes and deletions must be reviewed because sync may propagate deletions to the cloud. Enable available accidental-deletion protections and monitor sync errors. No general reverse provisioning or writeback is required initially.
 
 Use Entra Cloud Sync with password hash synchronization (PHS), subject to actual tenant, supported agent version, server and feature compatibility. Microsoft documents Cloud Sync device synchronization for hybrid join (updated October 2026); it must be enabled and validated separately. Entra Connect Sync remains a fallback if selected functionality requires it. Use a dedicated hardened control-plane-class Windows VM with restricted access and the supported agent identity (gMSA). No inbound public connection to AD or the agent is required. AD passwords are managed locally; synchronized users authenticate to Entra using cloud-held password hash data. Local infrastructure failure interrupts updates to the cloud, not ordinary cloud authentication with already synchronized credentials.
 
@@ -444,7 +458,7 @@ Intune MDM/MAM is not assumed to be covered by Business Basic. Evaluate cost and
 
 Jellyfin runs in Docker on dedicated Linux VM `media-01` in MEDIA. Private application workloads use separate `app-01` in CORE. Experimental containers run in SANDBOX. Persistent config/metadata are backed up; replaceable movie files are excluded. Docker Compose definitions are versioned; secrets are injected securely, not embedded. Use supported images, pinned or controlled versions, least privilege, limited mounts, and no privileged Docker containers or exposed Docker daemon unless separately justified. Media library mount is read-only to Jellyfin.
 
-A dedicated DMZ VM `proxy-01` provides reverse proxy and TLS termination. Caddy is the preferred candidate for straightforward HTTPS; NGINX is an alternative; final selection remains a build qualification detail. The reverse proxy permits only the media application, not an arbitrary gateway into CORE. Authentication is application-level with unique accounts, strong passwords and admin privileges restricted to administrative use. This is authenticated access over the internet, not anonymous publishing.
+A dedicated DMZ VM `proxy-01` provides reverse proxy and TLS termination. Caddy is the preferred candidate for straightforward HTTPS; NGINX is an alternative; final selection remains a build qualification detail. The reverse proxy permits only the media application, not an arbitrary gateway into CORE. Authentication is application-level with independent local accounts, unique passwords not reused from AD and admin privileges restricted to administrative use. Production Jellyfin has no direct operational AD authentication or connectivity. Test LDAP integration only in an isolated SANDBOX with disposable directory identities, or use trusted internal applications such as Grafana with scoped LDAPS, role mapping and independent emergency access after review. This is authenticated access over the internet, not anonymous publishing.
 
 ```mermaid
 flowchart LR
@@ -455,7 +469,7 @@ flowchart LR
     core["CORE and AD"] -.-> blocked["No direct public or proxy access"]
 ```
 
-Use public DNS for `media.deblois.tech`, a trusted certificate, correct reverse-proxy headers/WebSocket support, known-proxy restrictions, and rate-limiting or other appropriate login-abuse controls. Do not expose native Jellyfin ports to WAN. Sanitize request logs: authentication information can appear in URLs. Internal clients use split DNS or validated NAT reflection, preferably through the same HTTPS endpoint. Restrict proxy/backend egress and access to other networks. A reverse proxy does not eliminate application vulnerabilities; both VMs must be independently hardened and patched. Only lawful authorized content is hosted.
+Use public DNS for `media.example.org`, a trusted certificate, correct reverse-proxy headers/WebSocket support, known-proxy restrictions, and rate-limiting or other appropriate login-abuse controls. Do not expose native Jellyfin ports to WAN. Sanitize request logs: authentication information can appear in URLs. Internal clients use split DNS or validated NAT reflection, preferably through the same HTTPS endpoint. Restrict proxy/backend egress and access to other networks. A reverse proxy does not eliminate application vulnerabilities; both VMs must be independently hardened and patched. Only lawful authorized content is hosted.
 
 Internet reachability is conditional on public addressing, ISP terms, upload capacity, TLS issuance and security validation. If CGNAT or other constraints prevent approved exposure, keep Jellyfin private until a secure alternative is designed; do not bypass the security architecture. Direct play is preferred for the initial hardware; transcoding performance and optional iGPU passthrough/acceleration must be measured and qualified before use. No GPU or hardware acceleration is assumed.
 
@@ -465,7 +479,7 @@ Private applications and Docker services reside in CORE or additional restricted
 
 ## 9. Remote access
 
-WireGuard on OPNsense is the preferred remote administrative access. The VPN uses a separate routed address range (10.20.100.0/24) with split tunneling; only approved internal destinations route through the home connection. Ordinary internet browsing uses the remote client's local network. Use `vpn.deblois.tech` and dynamic DNS if needed. Listener port is a private configuration item.
+WireGuard on OPNsense is the preferred remote administrative access. The VPN uses a separate routed address range (10.77.100.0/24) with split tunneling; only approved internal destinations route through the home connection. Ordinary internet browsing uses the remote client's local network. Use `vpn.example.org` and dynamic DNS if needed. Listener port is a private configuration item.
 
 ```mermaid
 flowchart TD
@@ -481,7 +495,7 @@ Use unique key pairs per authorized device, scoped peer addresses, revocation ca
 
 ### 10.1 Backup target and scope
 
-An independent external HDD is the baseline. It is physically separate from primary disks, but when attached shares host, power, location and possible compromise risks. A dedicated physical Proxmox Backup Server (PBS) is the target expansion; off-site encrypted recovery copies for irreplaceable data are a future enhancement. Do not host the sole backup datastore on the same disk or VM infrastructure it is intended to recover.
+An independent external HDD is the baseline. It is physically separate from primary disks, but when attached shares host, power, location and possible compromise risks. A dedicated physical Proxmox Backup Server (PBS) is the target expansion; off-site encrypted recovery copies for irreplaceable data are a required later maturity capability (3-2-1 target); initial site-level disaster risk is accepted. Protect AD recovery data, service configuration, source and state recovery copies and independent decryption material; exclude replaceable media and disposable guests. Do not host the sole backup datastore on the same disk or VM infrastructure it is intended to recover.
 
 ```mermaid
 flowchart LR
@@ -503,13 +517,14 @@ RPO is the maximum acceptable data loss measured in time; RTO is the target serv
 | Active Directory | Daily; supported application-aware method | 14 daily | 24 h | 1 week |
 | Proxmox configuration | Daily + significant changes | 14 daily | 24 h | 1 week |
 | OPNsense configuration | Daily + significant changes | 14 daily | 24 h | 24 h |
+| Basic household internet via ISP fallback | Preserve independent router recovery instructions | Current tested guide | N/A | 15 min target, conditional on working ISP/router |
 | Jellyfin config and persistent metadata | Daily | 7 daily | 7 days | 1 week |
 | Automation configuration | Approved changes in Git | Version history | Last approved change | 1 week |
 | Terraform state | Each successful state write | Versioned protected backend | Last successful write | 24 h |
 | Replaceable movie files | None | None | Data loss accepted | 1 week best effort, not a guarantee |
 | Proxy, monitoring, sync, runner and future private app data | Config in Git plus appropriate VM/service backup | Set per service before reliance | Define before operational acceptance | Define before operational acceptance |
 
-The firewall RTO is shorter than the generic host-configuration RTO because it serves the household. A host failure can make that target unattainable absent compatible spare hardware or a separately documented temporary household router fallback. This is a dependency risk, not proof of a 24-hour recovery capability. Preserve independently retrievable configurations and design a fallback before operational acceptance. Determine disk capacity from protected data, change rates, compression and desired recovery points. Periodically verify backups by supported test restores; Document 07 defines acceptance evidence.
+The firewall RTO is shorter than the generic host-configuration RTO because it serves the household. A host failure can make that target unattainable absent compatible spare hardware or a separately documented temporary household router fallback. This is a dependency risk, not proof of a 24-hour recovery capability. Preserve independently retrievable configurations and verify the household fallback before gateway cutover. The fallback does not restore OPNsense or other local services. Determine disk capacity from protected data, change rates, compression and desired recovery points. Periodically verify backups by supported test restores; Document 07 defines acceptance evidence.
 
 ## 11. Monitoring and observability
 
@@ -555,7 +570,7 @@ Monitoring storage needs explicit retention and capacity limits, including log r
 
 | Tool | Responsibility |
 | --- | --- |
-| Private Git repository | Authoritative desired configuration and review history |
+| Git repositories | Public reusable source and authoritative design; private live desired values and deployment history when needed |
 | Terraform / OpenTofu | Provisioning, resource lifecycle and drift planning |
 | Ansible | Idempotent OS, service and configuration management |
 | Cloud-init | Linux first-boot identity and settings |
@@ -565,13 +580,13 @@ Monitoring storage needs explicit retention and capacity limits, including log r
 | GitHub Actions | CI/CD orchestration |
 | Monitoring | Health verification and feedback |
 
-The desired state in Git differs from recorded IaC state and actual infrastructure. Use a compatible supported Proxmox provider and pin versions; exact IaC engine/provider remains a qualification detail. Prefer declarative, idempotent operations and clear component ownership. Normal changes originate in private Git. Manual troubleshooting, emergencies and SANDBOX experiments are permitted; approved durable changes are reconciled to Git and IaC state before subsequent apply. Do not automatically apply a drift correction that could undo a necessary emergency change.
+The desired state in Git differs from recorded IaC state and actual infrastructure. Use a compatible supported Proxmox provider and pin versions; exact IaC engine/provider remains a qualification detail. Prefer declarative, idempotent operations and clear component ownership. Normal changes originate in version-controlled source: reusable definitions in public Git, live environment changes in restricted operational Git when needed. Manual troubleshooting, emergencies and SANDBOX experiments are permitted; approved durable changes are reconciled to Git and IaC state before subsequent apply. Do not automatically apply a drift correction that could undo a necessary emergency change.
 
 ### 12.2 IaC environment separation and state
 
 ```mermaid
 flowchart TD
-    repo["Private operational repository"] --> modules["Reusable modules"]
+    repo["Public reusable code - reviewed versions"] --> modules["Private environment roots consume modules"]
     modules --> foundation["FOUNDATION root"]
     modules --> core["CORE root"]
     modules --> lab["SANDBOX root"]
@@ -604,6 +619,8 @@ flowchart TD
 
 GitHub-hosted runners handle linting, syntax checks and static validation without access to the private management network. Dedicated Linux runner VM in AUTOMATION executes authorized plans, applies, configuration and private tests. It connects outbound to GitHub; no inbound public management access is required. Do not run public repository workflows or untrusted pull requests on this runner. Use a private operational repo, protected workflow changes, least-privilege tokens and restricted network permissions. Distinguish trusted execution from untrusted validation. Verify plan/approval enforcement with the selected GitHub subscription; if native gates are unavailable, require an explicit authorized local deployment mechanism rather than assuming a feature exists. Prefer short-lived or ephemeral execution credentials/runners as capacity and tooling allow. Separate SANDBOX and production execution privileges even if initially sharing runner hardware.
 
+Automated dependency update detection may use Renovate or Dependabot where supported. Pin third-party Actions to reviewed full commit hashes, review provider lock files and container versions/digests, scan for known vulnerabilities, and validate changes before explicit operational approval. Security patches receive timely review; pinning does not replace maintenance.
+
 CORE, FOUNDATION, MANAGEMENT and DMZ changes require reviewed plans and explicit authorization; SANDBOX may be more flexible within its isolated permissions. The architecture supports Git branch/change, validation, plan, review, approved apply and verification; detailed procedural order, pipeline implementation and runbooks belong in later documents.
 
 ### 12.4 Secrets management
@@ -612,45 +629,50 @@ Use protected GitHub Actions Secrets and Ansible Vault initially; ciphertext may
 
 ## 13. Repository and professional portfolio
 
-Maintain one authoritative private operational design and a sanitized public derivative, not two diverging engineering architectures. The existing public-facing portfolio repository name is `deblois-infra` (verify actual visibility before publication); the proposed private operations repository is `deblois-infra-ops`. Keep architecture diagrams directly in the HLD and LLD, and decision records in the relevant design document. Do not create a separate diagrams document.
+Maintain one authoritative public engineering design in `deblois-infra`, including the HLD and LLD with embedded diagrams. Publish functional reusable, parameterized infrastructure code. Create `deblois-infra-ops` only when live inventory, environment roots or privileged deployment workflows require a private repository. No duplicate private LLD. Secrets and state remain in protected storage outside Git.
 
 ```text
-deblois-infra/                       # Public portfolio
-  01-definition-charter.md
-  02-definition-requirements.md
-  03-design-high-level.md
-  04-design-low-level.md              # Sanitized derivative
-  05-design-security-risk.md
-  06-plan-implementation.md
-  07-plan-verification-acceptance.md
-  examples/                          # Sanitized reusable code
-  operations/                        # Sanitized evidence and case studies
+deblois-infra/                         # Public
+  README.md                           # Recruiter-facing navigation and project status
+  LICENSE
+  SECURITY.md
+  .gitignore
+  docs/
+    01-definition-charter.md
+    02-definition-requirements.md
+    03-design-high-level.md
+    04-design-low-level.md
+    05-design-security-risk.md
+    06-plan-implementation.md
+    07-plan-verification-acceptance.md
+  terraform/{modules,examples,tests}/
+  ansible/{roles,playbooks,inventory.example}/
+  containers/{jellyfin,reverse-proxy,monitoring}/
+  scripts/{powershell,python,bash}/
+  monitoring/{dashboards,alerts,exporters}/
+  kubernetes/                         # Future
+  operations/{runbooks,incident-reports,recovery-tests}/
+  .github/workflows/                  # Unprivileged validation only
 
-deblois-infra-ops/                   # Private operational source
-  design/04-design-low-level.md       # Authoritative detailed design
-  inventory/ipam.md
-  inventory/hardware.md
-  inventory/virtual-machines.md
-  inventory/services.md
-  terraform/foundation/
-  terraform/core/
-  terraform/sandbox/
-  terraform/modules/
-  ansible/
-  containers/
-  scripts/
-  .github/workflows/
-  runbooks/
+deblois-infra-ops/                     # Private, when needed
+  README.md
+  .gitignore
+  inventory/{ipam,hardware,virtual-machines,services,dependencies,switch-ports}.md
+  terraform/{foundation,core,sandbox}/ # Live roots consume pinned public modules
+  ansible/{inventory,group_vars,host_vars}/
+  configurations/{opnsense,switches,proxmox,applications}/
+  .github/workflows/                  # Trusted privileged deployment only
+  runbooks/                           # Sensitive operational details
 ```
 
-This layout is proposed, not a claim about current repository contents. Keep actual network identifiers, operational IPAM, physical port details, full firewall rules, tenant IDs, external endpoints and operational deployment workflows private. Use illustrative addressing and reserved example domains in public documents. Publish architecture reasoning, trade-offs, sanitized diagrams/configuration examples, verification evidence, incident lessons and measured results after review. Do not claim results before measurement. Review public content and Git history for secrets, sensitive identifiers and unremediated vulnerabilities. If credentials were ever exposed, rotate/revoke them; deleting the latest file alone is insufficient. Never connect a privileged self-hosted runner to public/untrusted workflows. A publication review remains required even for a sanitized derivative.
+This is a target layout, not a claim about existing paths. Adopt folders when content exists; preserve relative links between documents. The root README links to the documents, real reusable code and sanitized measured outcomes. Keep actual addresses, tenant identifiers, public endpoint names, operational IPAM, full firewall exports and sensitive recovery instructions restricted. Review documents, code and Git history for secrets and exploitable disclosures before publication; rotate/revoke exposed credentials rather than relying on file deletion. Do not publish unremediated operational weaknesses with exploit-enabling detail. Design intent is not implementation or acceptance evidence. Keep diagrams inside HLD and LLD; no separate diagram document. Public risk assessment records architectural risk categories and controls without live vulnerability details.
 
 ## 14. Service dependency and failure boundaries
 
 | Failure or dependency | Expected impact | Design mitigation / limitation |
 | --- | --- | --- |
-| Primary host or SSD failure | All local VMs on host, home routing and VPN may stop | Independent backups, local console; spare compute/fallback not guaranteed |
-| OPNsense failure | Routed access, household internet, DHCP/DNS and remote access | Same-VLAN break-glass, protected config, local recovery path |
+| Primary host or SSD failure | All local VMs on host, home routing and VPN may stop | Independent backups, local console; manual ISP fallback restores household internet only after validation; spare compute not guaranteed |
+| OPNsense failure | Routed access, household internet, DHCP/DNS and remote access | Same-VLAN break-glass, protected config, independent ISP-router continuity path |
 | Managed switch / AP failure | Wired/wireless connectivity affected | Physical console; no redundant switch/AP initially |
 | DC failure | Local AD, domain DNS, Group Policy and sync operations | AD-aware backup; non-domain clients use OPNsense; cloud PHS continues independently |
 | Sync VM or ISP outage | Delayed cloud provisioning and password changes | Cloud authentication independent; alert on missed sync; cloud-only admins |
@@ -664,50 +686,50 @@ This layout is proposed, not a claim about current repository contents. Keep act
 
 ## 15. Requirements traceability review
 
-Mapping is to the original Requirements v0.3; amended requirements must be reviewed with the parent revision. "Designed" means architectural coverage, not an implemented or tested result. "Future" means retained capability with unresolved detailed implementation.
+Mapping is to the reconciled Requirements v0.5. "Designed" means architectural coverage, not an implemented or tested result. "Future" means retained capability with unresolved detailed implementation.
 
 | Requirement | Design coverage / status | LLD section |
 | --- | --- | --- |
 | FR-001 | Windows/Linux guests; capacity conditional | 2–3 |
 | FR-002 | VLANs, stateful routing, service-specific flows | 5 |
-| FR-003 | Network isolation designed; shared AD pilot conflicts with original full identity/DNS separation; amendment required | 5–6, 17 |
+| FR-003 | Default-deny network isolation, approved pilot AD/DNS exceptions and destructive-test isolation | 5–6, 17 |
 | FR-004 | Private IPAM, hardware/VM/service inventory | 5, 13 |
 | FR-005 | Split-tunnel authenticated VPN, local break-glass | 5, 9 |
 | FR-006 | AD DS, DNS, OUs, groups, GPOs | 5–6 |
 | FR-007 | PowerShell and controlled AD automation | 6, 12 |
 | FR-008 | Standard/admin/service/emergency accounts | 6–7 |
 | FR-009 | Independent cloud auth via PHS, cloud-only recovery | 7, 14 |
-| FR-010 | Authenticated internet-accessible Jellyfin; priority/scope amendment | 8–9, 17 |
-| FR-011 | Removed photo management; retire requirement via revision | 1, 17 |
+| FR-010 | Authenticated internet-accessible Jellyfin, isolated operational identity | 8–9, 17 |
+| FR-011 | Retired; photo management excluded | 1, 17 |
 | FR-012 | Separate persistent VM/app/media storage | 4, 8 |
 | FR-013 | Independent backup target and exclusions | 10 |
 | FR-014 | Private application VM and future hosting | 8 |
 | FR-015 | Minimal templates, Ansible and repeatable configuration | 3, 12 |
-| FR-016 | Separate IaC configurations, remote state; priority amendment | 12, 17 |
-| FR-017 | Private Git authority, sanitized public derivative | 12–13 |
-| FR-018 | Static/functional validation and approved CI/CD; priority review | 11–12, 17 |
+| FR-016 | Separate IaC configurations, remote state | 12, 17 |
+| FR-017 | Public authoritative design and reusable code; private live values/workflows | 12–13 |
+| FR-018 | Static/functional validation, dependency review and approved CI/CD | 11–12, 17 |
 | FR-019 | Docker Compose in isolated Linux VMs | 3, 8, 12 |
 | FR-020 | Future isolated Kubernetes; detailed design deferred | 8 |
 | FR-021 | Future self-service; detailed design deferred | 8, 12 |
-| FR-022 | Metrics, logs, alerting, functional checks; priority amendment | 11, 17 |
+| FR-022 | Metrics, logs, alerting, functional checks | 11, 17 |
 | FR-023 | Change review, snapshots, drift and approved apply; procedures deferred | 3, 12 |
 | FR-024 | Recovery targets and backup architecture; runbooks deferred | 10, 14 |
-| FR-025 | One operational AD; priority amendment | 6, 17 |
-| FR-026 | Managed Windows workstations; priority review | 6–7, 17 |
+| FR-025 | One operational AD | 6, 17 |
+| FR-026 | Managed Windows workstations | 6–7, 17 |
 | FR-027 | Optional Intune Windows/mobile evaluation | 7 |
-| FR-028 | Required long-term hybrid integration; priority amendment | 7, 17 |
+| FR-028 | Required long-term hybrid integration | 7, 17 |
 | FR-029 | Pilot OU for low-risk testing; isolated temporary domain for destructive work | 6–7 |
 | FR-030 | Existing tenant retained; explicit licensing and access administration | 7 |
 | FR-031 | Advanced Entra policies future, licence-dependent | 7 |
 | FR-032 | Optional hosts and conditional centralized cluster management | 2–3 |
-| NFR-001 | SANDBOX isolation designed; absolute shared-host/identity failure guarantee not possible; revise and test | 2, 5–6, 14, 17 |
+| NFR-001 | SANDBOX isolation and explicitly managed shared-host/domain risks; verify | 2, 5–6, 14, 17 |
 | NFR-002 | Least privilege, role groups, runner permissions | 5–7, 12 |
 | NFR-003 | Protected secrets and state, publication review | 12–13 |
 | NFR-004 | No public management interfaces | 5, 9 |
 | NFR-005 | MFA where supported; VPN key-only limitation documented | 6–7, 9 |
-| NFR-006 | Recovery targets; outstanding service-specific values flagged | 10 |
+| NFR-006 | Recovery targets, provisional household continuity objective and outstanding service-specific values | 10 |
 | NFR-007 | Restore verification required; no test performed | 10 |
-| NFR-008 | Controlled experiments, isolation and capacity limits | 2–3, 5–6, 12 |
+| NFR-008 | Controlled experiments, isolation, capacity limits and tested ISP fallback | 2–3, 5–6, 12 |
 | NFR-009 | Idempotent configuration and repeatable templates | 3, 12 |
 | NFR-010 | Git/change history, approved changes | 12–13 |
 | NFR-011 | Design, private inventory and recovery/runbook requirements | 10, 13 |
@@ -796,7 +818,7 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-073 | Hybrid hosted and internal runner architecture. |
 | DD-074 | Dedicated automation VM. |
 | DD-075 | Protected CI/CD secrets and Ansible Vault. |
-| DD-076 | Public portfolio/private operational repository separation. |
+| DD-076 | One authoritative public LLD and reusable code; future private operational repository only when required. |
 | DD-077 | Independent protected remote IaC state, provider TBD. |
 | DD-078 | Separate CORE and SANDBOX configurations/state; FOUNDATION split as refinement. |
 | DD-079 | External HDD baseline, independent PBS target, future off-site copies. |
@@ -804,10 +826,15 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-081 | Dedicated Jellyfin VM separate from private application workloads. |
 | DD-082 | Restricted MEDIA and AUTOMATION zones. |
 | DD-083 | Preliminary VM resource allocations, corrected by final vendor check for OPNsense. |
+| DD-084 | Manual ISP-router household continuity; nontechnical recovery guide, conditional 15-minute target. |
+| DD-085 | Independent local authentication for operational Jellyfin; isolated LDAP learning. |
+| DD-086 | Future dedicated privileged administrative VM, subject to qualification. |
+| DD-087 | Automated dependency detection and testing; explicit operational deployment approval. |
+| DD-088 | Initial site-loss risk accepted; encrypted off-site recovery required as later maturity capability. |
 
 ## 17. Parent document change register
 
-These changes are pending revision of the Charter, Requirements and HLD; no parent files have been modified by this document. Preserve requirement IDs where practical, retire rather than silently renumber FR-011, and update traceability/verification examples. A change may affect multiple documents.
+CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. CR-018 was refined to one authoritative public LLD. CR-020–022 and risk-treatment consistency refinements are incorporated in Requirements v0.5, HLD v0.9 and this revision. This is document reconciliation, not implementation or verification.
 
 | ID | Required revision | Affected documents |
 | --- | --- | --- |
@@ -828,8 +855,11 @@ These changes are pending revision of the Charter, Requirements and HLD; no pare
 | CR-015 | Add IoT and Guest network segments. | HLD |
 | CR-016 | Revise FR-010 to authenticated internet-accessible media and public-facing service isolation. | Requirements, HLD |
 | CR-017 | Add professional engineering portfolio as explicit project objective. | Charter |
-| CR-018 | Require sanitized public documentation and isolated private operational code/runner/inventory. | Requirements, HLD |
+| CR-018 | One authoritative public engineering documentation set and reusable code; private operational values and privileged workflows when needed. | Requirements, HLD, LLD |
 | CR-019 | Add dedicated MEDIA and AUTOMATION network zones. | HLD |
+| CR-020 | Independent ISP-router fallback, nontechnical offline recovery guide and provisional household RTO. | Requirements, HLD, LLD |
+| CR-021 | Independent local media authentication; isolate AD from public service. | Requirements, HLD, LLD |
+| CR-022 | Progressive dedicated privileged administrative VM and trust constraints. | HLD, LLD |
 
 Additional consistency edits in the same revisions: distinguish target inventory from installed equipment; incorporate optional compute expansion, corrected firewall sizing and conditional concurrency; update recovery expectations for the gateway and newly introduced operational dependencies. These are elaborations of the tracked changes and existing NFR-006/NFR-012, not silently added user-approved requirements.
 
@@ -844,18 +874,18 @@ Design discussions are complete for the selected scope. This document is not aut
 | ISP | Confirm handoff, bridge mode/double NAT, public IPv4 or approved alternative, IPv6 policy, upload bandwidth and ISP terms. |
 | Windows | Select supported server/client versions, valid production licences and required CALs. |
 | Entra | Verify tenant/agent compatibility, current features, sync scope and safe existing-account matching; verify cloud-only recovery. |
-| Security | Complete threat/risk assessment, WAN isolation, public media security, endpoint and privileged access model, runner trust and publication checks. |
+| Security | Apply Document 05 capability-specific gates; verify WAN isolation, public media security, endpoint and privileged access model, runner trust and publication checks. |
 | Backup | Acquire/size independent media; validate daily target accessibility, encrypted recovery material, application-aware AD restore, firewall fallback and new service RPO/RTO. |
 | Automation | Select Terraform/OpenTofu provider and remote backend, verify state locking and restore, approval enforcement and runner privilege boundaries. |
 | Monitoring | Choose supported exporters/agents and external heartbeat service, size retention and verify notifications. |
-| Public portfolio | Confirm repository visibility, inspect history and sanitize each release; never publish private operational master or credentials. |
-| Documentation | Revise parent documents for CR-001–019, then perform requirements traceability and formal ready-to-build review. |
+| Public portfolio | Confirm repository visibility, inspect history and sanitize each release; never publish live operational details or credentials. |
+| Documentation | Parent reconciliation CR-001–022 incorporated; complete formal ready-to-build review with implementation and verification plans. |
 
 No actual configurations, purchases, licences, restore tests, throughput benchmarks or security validation have been completed by this design. The conditional baseline intentionally does not depend on unacquired hardware or unlicensed features. Follow-up architectural changes should be versioned; implementation tasks and operational procedures remain separate.
 
 ## 19. Design references
 
-Parent inputs (existing project documents): `01-definition-charter.md` v0.3, `02-definition-requirements.md` v0.3, `03-design-high-level.md` v0.7. Design decisions derive from the engineering discussions and explicit final approval. Selected vendor references checked November 30, 2026:
+Parent inputs: `01-definition-charter.md` v0.4, `02-definition-requirements.md` v0.5, `03-design-high-level.md` v0.9. Risk treatments: `05-design-security-risk.md` v1.0. Design decisions derive from the engineering discussions and explicit final approval. Selected vendor references checked November 30, 2026:
 
 - [OPNsense virtual installation](https://docs.opnsense.org/manual/virtuals.html) — minimum virtual-installation memory guidance.
 - [OPNsense hardware sizing](https://docs.opnsense.org/manual/hardware.html) — workload/throughput qualification.
@@ -869,4 +899,11 @@ Parent inputs (existing project documents): `01-definition-charter.md` v0.3, `02
 
 ---
 
-**Document maintenance:** Review when requirements, security boundaries, hardware assumptions or major architecture decisions change. Maintain the private design as authoritative, publish only reviewed sanitized derivatives, and keep actual inventory, build steps and operational evidence separately. Annual review is the minimum governance cadence; material changes trigger earlier review.
+**Revision history**
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.1 | December 1, 2026 | Reconcile parents and sole public LLD; incorporate approved risk treatments, future administrative VM sizing, dependency controls and illustrative addressing. |
+| 1.0 | November 30, 2026 | Initial approved detailed design baseline. |
+
+**Document maintenance:** Review when requirements, security boundaries, hardware assumptions or major architecture decisions change. Maintain one authoritative public design, with restricted operational values and evidence separately. Annual review is the minimum governance cadence; material changes trigger earlier review.

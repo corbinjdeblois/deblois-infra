@@ -1,7 +1,7 @@
 # Deblois Tech — Infrastructure Requirements Specification
 
-**Version:** 0.4
-**Date:** November 30, 2026
+**Version:** 0.5
+**Date:** December 1, 2026
 **Parent:** [Charter v0.4](01-definition-charter.md)
 
 * * *
@@ -99,10 +99,10 @@ Identity design must distinguish between traditional Active Directory domain joi
 
 | ID  | Requirement | Priority |
 | --- | --- | --- |
-| FR-010 | Provide authenticated media streaming for authorized local and remote internet users, with public-facing components isolated from private services and management. | Must |
+| FR-010 | Provide authenticated media streaming for authorized local and remote internet users, with public-facing components isolated from private services, operational directory authentication and management. | Must |
 | FR-011 | Retired — personal photo management is outside current project scope. ID retained for historical traceability. | Retired |
 | FR-012 | Provide persistent storage for applications and services. | Must |
-| FR-013 | Back up important data independently of its primary storage. | Must |
+| FR-013 | Back up important data independently of its primary storage. Establish encrypted off-site recovery copies for irreplaceable data as a required later maturity capability; initial site-loss exposure is explicitly accepted. | Must |
 | FR-014 | Support hosting internal applications and tools. | Should |
 
 Jellyfin is the selected media application. Replaceable movie files are excluded from mandatory backup scope; important configuration and metadata remain protected.
@@ -114,7 +114,7 @@ Jellyfin is the selected media application. Replaceable movie files are excluded
 | FR-015 | Support repeatable server configuration using automation. | Must |
 | FR-016 | Support controlled infrastructure provisioning and teardown using infrastructure as code, with isolated operational and experimental configurations and state. | Must |
 | FR-017 | Maintain version-controlled desired infrastructure configuration and reusable automation in Git, with sensitive operational configuration and privileged deployment workflows separated from public content. | Must |
-| FR-018 | Support automated infrastructure validation and configuration testing, with controlled CI/CD approval for operational changes. | Must |
+| FR-018 | Support automated infrastructure validation and configuration testing, with controlled CI/CD approval for operational changes, including dependency updates. | Must |
 | FR-019 | Support deployment and management of containerized applications in appropriately separated environments. | Must |
 | FR-020 | Support Kubernetes for application orchestration and engineering practice. | Future |
 | FR-021 | Support self-service infrastructure provisioning. | Future |
@@ -145,9 +145,9 @@ Nonfunctional requirements define how the infrastructure must perform and be man
 
 | ID  | Requirement |
 | --- | --- |
-| NFR-006 | Important operational services must have defined recovery expectations (RTO/RPO). |
+| NFR-006 | Important operational services must have defined recovery expectations (RTO/RPO). Treat household connectivity and network infrastructure as critical; distinguish basic internet restoration from full infrastructure recovery. |
 | NFR-007 | Backups of important data must be tested through successful restoration. |
-| NFR-008 | Minimize unnecessary impact of experimental failures and maintenance on unrelated operational services. Initial household internet dependence on the virtualized gateway and shared host is accepted; document outage and recovery dependencies. |
+| NFR-008 | Minimize unnecessary impact of experimental failures and maintenance on unrelated operational services. Initial household internet dependence on the virtualized gateway and shared host is accepted only with a validated, independent ISP-router fallback for basic household connectivity; provide an offline guide usable by a nontechnical household member without privileged infrastructure access. Target basic internet recovery within 15 minutes when the ISP/router is functional; this is a provisional design target subject to testing. |
 
 ### Maintainability
 
@@ -227,6 +227,7 @@ Examples:
 | FR-018 | Demonstrate automated validation and controlled deployment approval. |
 | FR-022 | Demonstrate functional service alerts and independent outage detection. |
 | NFR-007 | Successfully complete a documented backup restoration test. |
+| NFR-008 | Demonstrate independent household internet recovery using the ISP router and offline instructions without privileged infrastructure access; record elapsed recovery time and verify protected networks remain isolated. |
 | NFR-011 | Review public documentation and code for sensitive information and verify private operational information remains restricted. |
 
 Detailed verification procedures will be defined in the verification plan.
@@ -237,6 +238,7 @@ Detailed verification procedures will be defined in the verification plan.
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.5 | December 1, 2026 | Incorporate risk-assessment treatments: household continuity, public-service identity boundary, controlled updates and later off-site recovery. Existing IDs retained. |
 | 0.4 | November 30, 2026 | Reconcile approved detailed design; revise scope, priorities, failure boundaries, identity, media, automation, and publication requirements. FR-011 retired; all IDs preserved. |
 | 0.3 | November 29, 2026 | Previous requirements baseline. |
 

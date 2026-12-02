@@ -1,8 +1,8 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 0.8
-**Date:** November 30, 2026
-**Parent:** [Requirements v0.4](02-definition-requirements.md)
+**Version:** 0.9
+**Date:** December 1, 2026
+**Parent:** [Requirements v0.5](02-definition-requirements.md)
 
 * * *
 
@@ -12,7 +12,7 @@ This document defines the high-level infrastructure architecture for Deblois Tec
 
 The architecture supports operational personal and business services alongside an isolated environment for infrastructure engineering, automation, and experimentation.
 
-It establishes the major infrastructure components, their responsibilities, and their relationships. Detailed configurations, addressing, resource allocation, and implementation procedures will be defined during low-level design.
+It establishes the major infrastructure components, their responsibilities, and their relationships. Detailed configurations, addressing and resource allocation are defined in Document 04; implementation procedures belong in Document 06 and operational runbooks.
 
 ## 2. Architecture Overview
 
@@ -57,7 +57,18 @@ flowchart TD
 - **Switches and hosts.** Start with one managed 802.1Q L2 switch. Existing L3-capable equipment may operate in L2 mode. Carry only required VLANs on each trunk. No initial inter-VLAN routing on the switch.
 - **Wireless.** Use a VLAN-aware AP, with separate residential, IoT and guest SSIDs and restricted management. Power it through a supported adapter or compatible PoE source. Existing ISP Wi-Fi must not bypass segmentation.
 - **Backup attachment.** Use independently recoverable external storage initially; a separate physical backup server is the target architecture.
-- **Availability.** Host or gateway failure and host maintenance can interrupt household internet, VPN and local services. This initial dependency is accepted. Cloud services remain reachable via an independent internet connection. Retain local emergency management and a recovery/fallback design.
+- **Availability.** Host or gateway failure and host maintenance can interrupt household internet, VPN and local services. This initial dependency is accepted. Cloud services remain reachable via an independent internet connection. Retain local emergency management and a validated manual fallback to the original ISP router for basic household internet. Household members must be able to use offline instructions without infrastructure credentials. The fallback is independent of Proxmox and must not bridge protected VLANs into the temporary household network. Full infrastructure recovery remains separate.
+
+### 2.1.1 Emergency household connectivity
+
+```mermaid
+flowchart LR
+    isp["ISP service"] --> router["Original ISP router in routing mode"]
+    router --> clients["Household devices"]
+    host["Proxmox / OPNsense unavailable"] -.-> isolated["Protected infrastructure remains isolated"]
+```
+
+This is a manual continuity path, not redundant routing or automatic failover. Verify router mode, ISP handoff, DHCP and Wi-Fi before relying on it. Basic household internet has a provisional 15-minute restoration target under working ISP/router conditions.
 
 ### 2.2 Logical architecture — what runs where
 
@@ -231,7 +242,7 @@ Advanced Microsoft Entra licensing features and full Microsoft Intune management
 
 These capabilities may be introduced later when justified.
 
-Use separate daily-use and privileged accounts. Enable MFA for business access where supported and scope service accounts to their assigned tasks. Keep a cloud-managed administrative recovery path independent of the home lab.
+Use separate daily-use and privileged accounts. Enable MFA for business access where supported and scope service accounts to their assigned tasks. Keep a cloud-managed administrative recovery path independent of the home lab. A dedicated hardened administrative VM is a progressive security improvement, subject to compute and licensing; trusted physical endpoints and hypervisor security remain necessary.
 
 ### 5.2 Operational Active Directory
 
@@ -245,7 +256,7 @@ Routine identity and GPO experiments use dedicated pilot OUs, test users and tes
 
 Hybrid identity is a required long-term capability, not a prerequisite for every initial workload. Operational AD is authoritative for synchronized accounts; Microsoft Entra remains authoritative for cloud-only identities. Password Hash Synchronization supports cloud authentication during local outages. Synchronize eligible ordinary operational users from approved OUs; exclude privileged, service and test identities by default. Cloud-only emergency and administrator accounts must remain independent. Assign paid Microsoft 365 licenses deliberately, separately from identity creation.
 
-Microsoft Entra Cloud Sync is the preferred synchronization technology, subject to current supported features, agent requirements and compatibility with the required hybrid device identity. If it cannot meet the approved requirements, evaluate a supported alternative before deployment. Existing tenant account matching, UPNs, attributes and synchronization scope require careful validation before operational integration.
+Microsoft Entra Cloud Sync is the preferred synchronization technology, subject to current supported features, agent requirements and compatibility with the required hybrid device identity. If it cannot meet the approved requirements, evaluate a supported alternative before deployment. Existing tenant account matching, UPNs, attributes and synchronization scope require careful validation using an explicitly scoped unlicensed pilot identity before operational integration. Destructive cloud identity tests must not use the operational tenant.
 
 ### 5.5 Endpoint Management
 
@@ -269,7 +280,7 @@ Advanced Entra policies and Intune remain optional, licence-dependent future cap
 | Internal applications | Separate private Linux or Windows workloads | CORE |
 | Business email and productivity | Microsoft 365 | Cloud CORE |
 
-Authorized local and internet users can access Jellyfin through controlled paths. The reverse proxy is the public HTTPS entry point, and its backend access is restricted to the media service. Jellyfin is isolated from private application and identity workloads. Public reachability, TLS and media capacity depend on ISP connectivity and security validation. Photo management is outside current scope.
+Authorized local and internet users can access Jellyfin through controlled paths. The reverse proxy is the public HTTPS entry point, and its backend access is restricted to the media service. Jellyfin is isolated from private application and identity workloads; use independent local application accounts, no operational AD connectivity or reused directory credentials. LDAP/SSO learning is permitted in trusted internal applications or isolated SANDBOX services with test identities. Public reachability, TLS and media capacity depend on ISP connectivity and security validation. Photo management is outside current scope.
 
 ### 6.2 Container Hosting
 
@@ -289,7 +300,7 @@ Persistent data is independent of disposable containers. Use a separate media vi
 
 ### 7.2 Backup and Recovery
 
-Use an independent external HDD initially, a separate physical Proxmox Backup Server as the target, and future off-site copies for irreplaceable data. Keep recovery material retrievable without the primary host or local identity infrastructure. The attached external drive is a separate storage medium, not complete protection against ransomware or site loss. Disconnect it when practical without compromising recovery targets.
+Use an independent external HDD initially, a separate physical Proxmox Backup Server as the target, and required later encrypted off-site copies for irreplaceable data (3-2-1 target). Initial site-level loss risk is accepted until that enhancement is delivered. Keep recovery material retrievable without the primary host or local identity infrastructure. The attached external drive is a separate storage medium, not complete protection against ransomware or site loss. Disconnect it when practical without compromising recovery targets.
 
 Protect important VM and service configuration, application metadata, supported AD recovery material, firewall and Proxmox configuration, and automation state. Replaceable movie files are excluded from backups by agreement. Each operational service requires documented RPO/RTO targets and tested recovery; detailed retention and targets are in Document 04. A short firewall recovery target depends on replacement compute or a viable household fallback.
 
@@ -323,7 +334,7 @@ flowchart TD
     runner --> state["Protected remote state"]
 ```
 
-Cloud runners perform static validation; trusted private runners execute infrastructure plans and deployment over approved internal paths. Do not expose Proxmox management to support CI/CD. Use least-privilege credentials, separate execution scope, and protected secrets. The self-hosted runner must not execute untrusted public workflows. Validate repeated configuration runs and review operational changes before applying.
+Cloud runners perform static validation; trusted private runners execute infrastructure plans and deployment over approved internal paths. Do not expose Proxmox management to support CI/CD. Use least-privilege credentials, separate execution scope, and protected secrets. The self-hosted runner must not execute untrusted public workflows. Validate repeated configuration runs and review operational changes before applying. Automatically detect dependency updates where supported; validate and explicitly approve operational deployment. Pin reviewed third-party dependencies, scan for vulnerabilities and maintain a rollback path.
 
 ### 8.2 Monitoring
 
@@ -437,7 +448,7 @@ These are readiness conditions, not instructions to build. Detailed design speci
 
 ## 12. Requirements and design review
 
-| Requirement IDs (Specification v0.4) | Architecture coverage |
+| Requirement IDs (Specification v0.5) | Architecture coverage |
 | --- | --- |
 | FR-001–005, FR-032 | Sections 2–4: compute placement, controlled access, inventory, pilot exceptions, remote administration and optional centralized management. |
 | FR-006–009, FR-025–031 | Sections 5 and 9: operational AD, scoped pilots, hybrid identity, independent cloud access and optional endpoint capabilities. |
@@ -454,8 +465,8 @@ Coverage is architectural, not verification evidence. Required capabilities may 
 
 | Lifecycle document | Decisions or evidence to carry forward |
 | --- | --- |
-| 04 · Detailed Technical Design | Approved component specifications and decision register; reconcile references with current parent revisions and sole public LLD policy. |
-| 05 · Security & Risk Assessment | Shared-host and domain failure, isolation, public ingress, privileged access, backup and tenant integration risks. |
+| 04 · Detailed Technical Design | Approved component specifications, reconciled parent references, sole public LLD policy and risk-treatment refinements. |
+| 05 · Security & Risk Assessment | Documented risks, conditional residual targets, accepted limitations and capability-specific security gates. |
 | 06 · Implementation Plan | Scope, dependency order, checkpoints and rollback. |
 | 07 · Verification & Acceptance Plan | Map in-scope requirements to evidence for isolation, cloud independence, functional health, repeatability and timed restore. |
 
@@ -467,6 +478,7 @@ At the ready-to-build review, confirm requirements, detailed design, risks and a
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.9 | December 1, 2026 | Incorporate risk treatments: independent ISP fallback, application identity isolation, progressive privileged administration, dependency review and long-term off-site recovery. |
 | 0.8 | November 30, 2026 | Reconcile approved LLD decisions, update embedded diagrams, identity, gateway, network zones, storage, automation and public repository architecture. |
 | 0.7 | November 29, 2026 | Previous high-level architecture baseline. |
 
