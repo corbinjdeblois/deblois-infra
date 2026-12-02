@@ -1,9 +1,9 @@
 # Deblois Tech — Low-Level Infrastructure Design
 
 **Document:** 04 — Detailed Technical Design  
-**Version:** 1.2 (design baseline; readiness review pending)
+**Version:** 1.3 (design baseline; readiness review pending)
 **Date:** December 2, 2026
-**Parent documents:** [Charter v0.5](01-definition-charter.md); [Requirements v0.6](02-definition-requirements.md); [HLD v1.0](03-design-high-level.md)  
+**Parent documents:** [Charter v0.5](01-definition-charter.md); [Requirements v0.6](02-definition-requirements.md); [HLD v1.1](03-design-high-level.md)  
 
 ---
 
@@ -633,20 +633,18 @@ Use appropriate local secret storage and Ansible Vault, or protected GitHub Acti
 
 ```text
 deblois-infra/
-├── README.md
+├── README.md              # project overview + generated tracker section
 ├── LICENSE
 ├── SECURITY.md
 ├── .gitignore
-├── docs/
+├── engineering/
 │   ├── 01-definition-charter.md
 │   ├── 02-definition-requirements.md
 │   ├── 03-design-high-level.md
 │   ├── 04-design-low-level.md
 │   ├── 05-design-security-risk.md
 │   ├── 06-delivery-implementation-plan.md
-│   ├── 07-plan-verification-acceptance.md
-│   └── decisions/
-│       └── template-decision.md
+│   └── 07-plan-verification-acceptance.md
 ├── inventory/
 │   ├── ipam.md
 │   ├── hardware.md
@@ -662,11 +660,13 @@ deblois-infra/
 │   │   └── template-verification.md
 │   └── incidents/
 │       └── template-incidents.md
-├── planning/
-│   ├── README.md
-│   ├── implementation-dependencies.yml
-│   └── implementation-dashboard.md
 ├── executable-infrastructure/
+│   ├── README.md
+│   ├── implementation-tracker/
+│   │   ├── README.md
+│   │   ├── dependencies.yml
+│   │   ├── update_implementation.py
+│   │   └── tests/
 │   ├── terraform/       # modules, roots, examples, tests
 │   ├── ansible/         # roles, playbooks, non-sensitive inventory
 │   ├── containers/      # Compose and service definitions
@@ -680,7 +680,7 @@ deblois-infra/
     └── workflows/       # hosted validation and tracker only
 ```
 
-This is a target layout; create directories as needed. Keep `.github/workflows/` and `.github/ISSUE_TEMPLATE/` at repository root for GitHub discovery. WP-001's tracker code lives in `executable-infrastructure/scripts/python/` with tests alongside it; planning data and generated dashboard stay in `planning/`. Keep code-relative paths, workflow working directories and links consistent. The existing Document 06 filename is retained.
+This is a target layout; create directories as needed. Keep `.github/workflows/` and `.github/ISSUE_TEMPLATE/` at repository root for GitHub discovery. WP-001 keeps the dependency manifest, Python evaluator, tests and usage/fallback instructions together in `executable-infrastructure/implementation-tracker/`. The generated dashboard appears only inside a marked section of the root `README.md`; the remaining README is manually maintained. Document 06 Section 8 defines the marker contract, refresh behavior and tests. GitHub issue states and the reviewed manifest are the live tracker inputs; the rendered README is derived output, not a second source of truth. Keep code-relative paths, workflow working directories and links consistent. The existing Document 06 filename is retained.
 
 ### 13.1 Publication and execution boundary
 
@@ -692,18 +692,19 @@ Public source is not public access: enforce authentication, authorization, segme
 
 | Record | Authoritative location | When updated |
 | --- | --- | --- |
-| Design intent | `docs/01–07` | Material design/requirement/risk changes |
+| Design intent | `engineering/` (Documents 01–07) | Material design/requirement/risk changes |
 | Actual internal networks and assignments | `inventory/ipam.md` | Reservation, activation, change, retirement |
 | Hardware, VM, switch and service records | `inventory/` | Resource/dependency changes |
 | As-built system design and configuration rationale | `systems/` | Deployment and configuration change; link inventory and executable code |
 | Operational procedure | `operations/runbooks/` | Repeatable maintenance or recovery; validate before relying |
 | Actual acceptance evidence | `operations/verification/` or linked issue for small tasks | Test execution/retest |
 | Significant failures and actions | `operations/incidents/` | Incident and postmortem |
-| Material design decision | `docs/decisions/` or existing decision register | Change; update affected design rather than duplicate |
+| Material design decision | Relevant engineering document and existing change register (Section 17) | Record rationale and update affected design; no separate decision files |
+| Live implementation readiness | GitHub Issues + `executable-infrastructure/implementation-tracker/dependencies.yml` | Issue state or approved dependency change; root README is generated presentation |
 | Implementation history | GitHub Issues and Git commits | Work package completion |
 | Desired configuration | `executable-infrastructure/` | Reviewed code changes |
 
-Inventory files are living tables, not templates to copy per asset. Use colocated `template-*.md` for repeatable document types. Keep one authoritative copy of each fact; link inventory and code rather than repeating exact values. WP-001 technical and fallback instructions live in `planning/README.md`; no IPAM change unless infrastructure resources are allocated. Complete applicable tests, update actual records, review public content, commit and close the issue. A template or checkbox does not prove implementation.
+Inventory files are living tables, not templates to copy per asset. Use colocated `template-*.md` for repeatable document types. Keep one authoritative copy of each fact; link inventory and code rather than repeating exact values. WP-001 technical and fallback instructions live in `executable-infrastructure/implementation-tracker/README.md`; no IPAM change unless infrastructure resources are allocated. Complete applicable tests, update actual records, review public content, commit and close the issue. A template or checkbox does not prove implementation.
 
 ## 14. Service dependency and failure boundaries
 
@@ -875,7 +876,7 @@ The following register consolidates the discussion decisions. Some early decisio
 
 ## 17. Parent document change register
 
-CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. CR-018 was refined to one authoritative public LLD. CR-020–022 and risk-treatment consistency refinements are incorporated in Requirements v0.5, HLD v0.9 and this revision. CR-023 supersedes earlier blanket-private inventory guidance and is incorporated in the current Documents 01–06. This is document reconciliation, not implementation or verification.
+CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. CR-018 was refined to one authoritative public LLD. CR-020–022 and risk-treatment consistency refinements are incorporated in Requirements v0.5, HLD v0.9 and this revision. CR-023 supersedes earlier blanket-private inventory guidance and is incorporated in Documents 01–06. CR-024 simplifies the repository layout and integrates the tracker dashboard into the root README; it does not alter infrastructure requirements, security treatments or delivery dependencies. This is document reconciliation, not implementation or verification.
 
 | ID | Required revision | Affected documents |
 | --- | --- | --- |
@@ -902,6 +903,7 @@ CR-001–019 were incorporated in Charter v0.4, Requirements v0.4 and HLD v0.8. 
 | CR-021 | Independent local media authentication; isolate AD from public service. | Requirements, HLD, LLD |
 | CR-022 | Progressive dedicated privileged administrative VM and trust constraints. | HLD, LLD |
 | CR-023 | Public-first monorepo, reviewed actual inventory, colocated templates, grouped executable code and isolated privileged execution. | Charter, Requirements, HLD, LLD, Security, Implementation |
+| CR-024 | Rename engineering baseline directory to `engineering/`; remove separate decision and planning directories; colocate tracker files in `executable-infrastructure/implementation-tracker/` and generate only the marked root README dashboard. Preserve the publication and execution boundary. | HLD, LLD, Implementation; README and repository guide; carry forward to Document 07 |
 
 Additional consistency edits in the same revisions: distinguish target inventory from installed equipment; incorporate optional compute expansion, corrected firewall sizing and conditional concurrency; update recovery expectations for the gateway and newly introduced operational dependencies. These are elaborations of the tracked changes and existing NFR-006/NFR-012, not silently added user-approved requirements.
 
@@ -945,6 +947,7 @@ Parent inputs: `01-definition-charter.md` v0.4, `02-definition-requirements.md` 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3 | December 2, 2026 | CR-024: reconcile five-directory layout, documentation ownership and integrated README tracker. |
 | 1.2 | December 2, 2026 | CR-023: public-first inventory, monorepo layout, colocated templates, executable paths and execution boundary. |
 | 1.1 | December 1, 2026 | Reconcile parents and sole public LLD; incorporate approved risk treatments, future administrative VM sizing, dependency controls and illustrative addressing. |
 | 1.0 | November 30, 2026 | Initial approved detailed design baseline. |

@@ -1,6 +1,6 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 1.0
+**Version:** 1.1
 **Date:** December 2, 2026
 **Parent:** [Requirements v0.6](02-definition-requirements.md)
 
@@ -342,7 +342,7 @@ Use Prometheus for metrics, Grafana for dashboards, Loki for centralized logs, A
 
 ### 8.3 Professional portfolio and repository architecture
 
-Maintain one authoritative public monorepo, `deblois-infra`. Design documents remain in `docs/`; as-built technical records in `systems/` and reviewed actual infrastructure inventory in `inventory/`; operational procedures and evidence in `operations/`; tracker manifest/dashboard in `planning/`; executable code in `executable-infrastructure/`. GitHub workflow and issue-template files remain in `.github/`. Keep reusable templates in their corresponding documentation directories rather than a separate template directory. The root README links to the design, inventory, implementation status and measured outcomes. Embedded diagrams stay in HLD and LLD.
+Maintain one authoritative public monorepo, `deblois-infra`, with five main directories: `engineering/` for Documents 01–07; `inventory/` for reviewed actual infrastructure records; `systems/` for as-built technical documentation; `operations/` for runbooks, verification evidence and incident records; and `executable-infrastructure/` for code, configuration and engineering tools. GitHub workflow and issue-template files remain in root `.github/`. Keep reusable templates beside their corresponding records. Record significant design decisions in the relevant engineering documents and existing change register; use Git and issues for history rather than a separate decision directory. The root README introduces the project and contains the generated implementation dashboard, with links to technical documentation and measured outcomes. The tracker is a self-contained tool under `executable-infrastructure/implementation-tracker/`; it derives readiness from reviewed dependencies and GitHub issue states without access to live infrastructure. Embedded design diagrams stay in HLD and LLD.
 
 Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
 
@@ -480,6 +480,7 @@ At the ready-to-build review, confirm requirements, detailed design, risks and a
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | December 2, 2026 | CR-024: simplify repository organization and integrate the implementation dashboard into the root README. |
 | 1.0 | December 2, 2026 | Reconcile public-first architecture, colocated templates and isolated deployment execution. |
 | 0.9 | December 1, 2026 | Incorporate risk treatments: independent ISP fallback, application identity isolation, progressive privileged administration, dependency review and long-term off-site recovery. |
 | 0.8 | November 30, 2026 | Reconcile approved LLD decisions, update embedded diagrams, identity, gateway, network zones, storage, automation and public repository architecture. |

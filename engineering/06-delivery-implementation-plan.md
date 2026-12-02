@@ -1,10 +1,10 @@
 # Deblois Tech — Implementation Plan
 
 **Document:** 06 — Delivery Planning  
-**Version:** 1.1
+**Version:** 1.2
 **Date:** December 2, 2026
 **Status:** Proposed delivery baseline; implementation authorization pending Document 07 and ready-to-build review  
-**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.0](03-design-high-level.md) · [LLD v1.2](04-design-low-level.md) · [Security & Risk Assessment v1.1](05-design-security-risk.md)
+**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.1](03-design-high-level.md) · [LLD v1.3](04-design-low-level.md) · [Security & Risk Assessment v1.1](05-design-security-risk.md)
 
 ---
 
@@ -157,11 +157,11 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 - [ ] Define stable identifiers and dependency schema.
 - [ ] Implement Python readiness evaluator and unit tests.
 - [ ] Seed issues and dependencies.
-- [ ] Configure hosted workflow and generated Mermaid dashboard.
-- [ ] Exercise close/reopen and OR scenarios.
-- [ ] Document tracker use and manual fallback in `planning/README.md`; record actual test evidence in `operations/verification/WP-001-tracker.md`.
+- [ ] Configure hosted workflow and generated Mermaid dashboard within the reserved root `README.md` section; keep tracker files together under `executable-infrastructure/implementation-tracker/`.
+- [ ] Exercise close/reopen and OR scenarios; verify safe README marker handling, preservation of manual content and repeatable refresh.
+- [ ] Document tracker use and manual fallback in `executable-infrastructure/implementation-tracker/README.md`; record actual test evidence in `operations/verification/WP-001-tracker.md`.
 
-**Completion evidence:** Dashboard reflects verified issue states; no infrastructure access; manual fallback documented.
+**Completion evidence:** Root README dashboard reflects verified issue states; content outside the marked section is unchanged; malformed or missing markers fail safely; no infrastructure access; manual fallback documented.
 
 #### WP-002 — Hardware inventory and qualification
 
@@ -774,7 +774,7 @@ flowchart TD
     valid -->|No| error["Fail safely; report inconsistency"]
     valid -->|Yes| eval["Evaluate AND / OR and gate state"] --> label["Update derived issue labels"]
     eval --> graph["Generate Mermaid + progress counts"]
-    label --> dashboard["Public sanitized dashboard"]
+    label --> dashboard["Root README: generated dashboard"]
     graph --> dashboard
     classDef compute fill:#dbeafe,stroke:#2563eb,color:#172554
     classDef failure fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
@@ -787,18 +787,27 @@ flowchart TD
 Add files incrementally during WP-001 (not supplied or deployed by this document):
 
 ```text
-README.md                              # Link to implementation status
-planning/
-  implementation-dependencies.yml       # Reviewed IDs, edge semantics and scope
-  implementation-dashboard.md          # Generated; do not edit manually
-executable-infrastructure/scripts/python/
-  update_implementation.py              # Pure evaluator + GitHub adapter
-  tests/                                # Graph and event test fixtures
+README.md                                  # Manual overview + generated tracker section
+executable-infrastructure/implementation-tracker/
+  README.md                                # Usage and manual fallback
+  dependencies.yml                         # Reviewed IDs, edge semantics and scope
+  update_implementation.py                 # Pure evaluator + GitHub adapter
+  tests/                                   # Graph, event and README update fixtures
 .github/workflows/
-  implementation-tracker.yml            # Hosted repository-metadata workflow
+  implementation-tracker.yml               # Hosted repository-metadata workflow
 ```
 
-Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned reviewed dependencies and narrowly scoped repository permissions. No infrastructure secrets, API tokens for Proxmox, restricted inventory fields or privileged runner connectivity. Read issue state, write only derived labels and generated dashboard where approved. Separate read-only validation from write operations when practical. Use concurrency control and idempotent writes; avoid loops caused by generated labels or commits. Handle event-driven updates (close/reopen, relevant edits), manual refresh and initial seeding; ensure dependency changes trigger regeneration or manual refresh. Do not execute commands or render unsanitized content from public issue text. Use approved repository write path/branch protection (e.g. generated PR if direct write disallowed); test under actual account features. A failed refresh must not silently claim current data; display last successful refresh and error visibility. Preserve manual operation if API/workflow unavailable. This planning-only workflow does not constitute privileged infrastructure CI/CD.
+The root README is the sole generated dashboard destination. Reserve exactly one ordered pair of standalone HTML comment markers:
+
+```markdown
+<!-- BEGIN IMPLEMENTATION TRACKER -->
+Tracker not yet implemented (WP-001 pending).
+<!-- END IMPLEMENTATION TRACKER -->
+```
+
+Only replace the contents between these markers; preserve the markers and all text outside them byte-for-byte, including manually maintained navigation and introductions. Reject missing, repeated, reversed or malformed markers without modifying the README; report the failure in the workflow. Generate sanitized output using reviewed identifiers and bounded status fields, not arbitrary issue Markdown. Show baseline, required-later and selected optional progress separately, clear ready/blocked reasons and last successful dashboard publication (UTC). Keep a concise homepage overview; provide links to issue details rather than duplicating the implementation plan. Full graph detail may be rendered in the marked section as appropriate. The README is presentation, not authoritative state. Do not overwrite newer human edits: detect a concurrent change and retry from the current approved revision or fail safely; do not force-push. Repeated refreshes of unchanged inputs must not create unnecessary commits (refresh timestamp changes only on a changed publication or explicitly requested regeneration). No tracker code or workflow is supplied by this design revision.
+
+Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned reviewed dependencies and narrowly scoped repository permissions. No infrastructure secrets, API tokens for Proxmox, restricted inventory fields or privileged runner connectivity. Read issue state, write only derived labels and the generated README section where approved. Separate read-only validation from write operations when practical. Use concurrency control and idempotent writes; avoid loops caused by generated labels or commits. Handle event-driven updates (close/reopen, relevant edits), manual refresh and initial seeding; ensure dependency changes trigger regeneration or manual refresh. Do not execute commands or render unsanitized content from public issue text. Use approved repository write path/branch protection (e.g. generated PR if direct write disallowed); test under actual account features. A failed refresh must not silently claim current data; display last successful refresh and error visibility. Preserve manual operation if API/workflow unavailable. This planning-only workflow does not constitute privileged infrastructure CI/CD.
 
 ### 8.4 Tracker acceptance scenarios
 
@@ -811,18 +820,21 @@ Use a GitHub-hosted runner, trusted default-branch script/configuration, pinned 
 | Reopen prerequisite | Dependents needing review flagged; no infrastructure action |
 | Closed as not planned | Not counted as successful completion |
 | Invalid graph or API failure | No false readiness; error surfaced, last valid dashboard identifiable |
-| Repeated refresh | No duplicate issues, no uncontrolled write loops |
+| Repeated refresh | No duplicate issues, no uncontrolled write loops or unnecessary README commits |
+| Valid README markers and manually maintained content | Only marked dashboard body changes; markers and outside text remain byte-identical |
+| Missing, repeated, reversed or malformed markers | Fail safely; README unchanged and error surfaced |
+| Concurrent manual README edit | Preserve newer edits; retry from current revision or fail safely, never force-push |
 | Public contribution or unsafe text | No execution of contributor code or disclosure of private data |
 
 These are required tracker acceptance scenarios; Document 07 will assign test references and evidence format. Work-package IDs in this plan are not GitHub issue numbers.
 
 ### 8.5 Repository and as-built documentation during delivery
 
-Use the Document 04 Section 13 public monorepo layout. All executable infrastructure and automation (including tracker Python and tests) live under `executable-infrastructure/`; `.github/` stays at root. `planning/` retains tracker data and user guidance. Templates are colocated with the corresponding records. Add no separate engineering history folder; Git and issues record history.
+Use the Document 04 Section 13 public monorepo layout. Formal Documents 01–07 live in `engineering/`. Keep the tracker manifest, Python code, tests and user guidance together in `executable-infrastructure/implementation-tracker/`; its generated dashboard is part of the root README. `.github/` stays at root. Templates are colocated with corresponding records. No separate planning, decision or engineering-history directory; Git and issues record history and design rationale lives in the relevant engineering documents.
 
 Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
 
-On each work package, update relevant living inventory (`inventory/ipam.md`, `hardware.md`, `virtual-machines.md`, `switch-ports.md`, `services.md`) and `systems/` records for changed infrastructure, linking rather than copying code and inventory. Write or revise a runbook when a repeatable operation/recovery needs it. Record actual acceptance results in `operations/verification/` or a linked issue for small tasks; significant incidents go in `operations/incidents/`. Record design deviations in the existing decision register or `docs/decisions/`, and update affected design docs. Use `.github/ISSUE_TEMPLATE/work-package.md` for completion evidence. WP-001 needs the tracker README, code/tests, dashboard, issue template, verification record and fallback instructions; no IPAM entry unless resources are actually allocated. Review public content, commit and close only after applicable Document 07 tests pass. No separate documentation work package or changed gate sequence is required.
+On each work package, update relevant living inventory (`inventory/ipam.md`, `hardware.md`, `virtual-machines.md`, `switch-ports.md`, `services.md`) and `systems/` records for changed infrastructure, linking rather than copying code and inventory. Write or revise a runbook when a repeatable operation/recovery needs it. Record actual acceptance results in `operations/verification/` or a linked issue for small tasks; significant incidents go in `operations/incidents/`. Record material design deviations and rationale in the relevant engineering documents and existing LLD change register; link the issue and commit. Use `.github/ISSUE_TEMPLATE/work-package.md` for completion evidence. WP-001 needs the tracker README, dependency manifest, code/tests, root README dashboard, issue template, verification record and fallback instructions; no IPAM entry unless resources are actually allocated. Review public content, commit and close only after applicable Document 07 tests pass. No separate documentation work package or changed gate sequence is required.
 
 ## 9. Future enhancement policy
 
@@ -865,5 +877,6 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2 | December 2, 2026 | CR-024: integrate the root README dashboard, colocate tracker files, reconcile engineering paths and define safe README update tests. |
 | 1.1 | December 2, 2026 | CR-023: align documentation completion, inventory and tracker paths; preserve work packages and gates. |
 | 1.0 | December 2, 2026 | Establish dependency-driven delivery, progressive automation, conditional hardware and migration paths, capability gates and tracker bootstrap. |
