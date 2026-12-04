@@ -77,9 +77,10 @@ jobs:
             -r "$TRACKER_PATH/requirements.txt"
 
       - name: Run tracker unit tests
+        working-directory: executable-infrastructure/implementation-tracker
         run: |
           "$TRACKER_PYTHON" -m unittest discover \
-            -s "$TRACKER_PATH/tests" \
+            -s tests \
             -v
 
       - name: Validate dependency manifest
