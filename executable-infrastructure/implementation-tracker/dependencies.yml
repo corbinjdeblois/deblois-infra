@@ -1,0 +1,204 @@
+
+# Deblois Tech - Implementation dependency manifest
+# Source: Document 06 v1.2, Sections 2-5 and 8
+# Defines dependencies, not actual implementation status.
+
+schema_version: 1
+
+milestones:
+  M0: "Ready to build and tracking operational"
+  M1: "Virtualization and recovery foundation"
+  M2: "Segmented household network"
+  M3: "Initial operational services"
+  M4: "Hybrid identity and remote media"
+  M5: "Observable infrastructure"
+  M6: "Repeatable infrastructure engineering"
+  M7: "Continued resilience and platform maturity"
+
+# Gate definitions
+# Scoped gates require independent instances per workload or service.
+
+gates:
+  - id: G-00
+    name: Ready-to-build review
+
+  - id: G-01
+    name: Select qualified primary host
+    requires_all: [WP-002]
+    requires_any:
+      - [HOST-PC-QUALIFIED, HOST-SERVER-QUALIFIED]
+    completion: manual_selection_and_evidence
+
+  - id: G-02
+    name: System/VM SSD qualified
+
+  - id: G-03
+    name: Independent backup medium
+
+  - id: G-04
+    name: Managed switch
+
+  - id: G-05
+    name: WAN/LAN interfaces
+
+  - id: G-06
+    name: Wireless equipment
+
+  - id: G-07
+    name: ISP/fallback qualification
+
+  - id: G-08
+    name: Windows licensing
+    scoped: true
+
+  - id: G-09
+    name: Capacity admission
+    scoped: true
+
+  - id: G-10
+    name: Remote ingress feasibility
+    scoped: true
+
+  - id: G-11
+    name: Hybrid compatibility
+
+  - id: G-12
+    name: Observability compatibility
+
+  - id: G-13
+    name: IaC compatibility
+
+  - id: G-14
+    name: Privileged deployment readiness
+
+  - id: G-15
+    name: Extra host available
+
+  - id: G-16
+    name: Replacement host available after deployment
+
+  - id: G-17
+    name: Off-site target
+
+  - id: G-18
+    name: Independent PBS hardware
+
+  - id: G-19
+    name: Optional identity licences
+
+  - id: G-20
+    name: Resilience equipment
+
+  - id: G-21
+    name: Alternative hypervisor lab entitlement
+
+# Conditional host alternatives
+
+alternatives:
+  - id: HOST-PC-QUALIFIED
+    name: Existing PC qualified
+    requires_all: [WP-002]
+
+  - id: HOST-SERVER-QUALIFIED
+    name: Replacement server qualified
+    requires_all: [WP-002]
+
+# Work packages
+# B = initial baseline
+# L = required later maturity
+# E = optional or conditional enhancement
+#
+# Scoped prerequisite format: G-NN/WP-NNN
+# Missing requires_any means no OR prerequisites.
+
+work_packages:
+
+  # M0 - Readiness and tracking
+
+  - {id: WP-001, name: "Bootstrap implementation tracker", scope: B, milestone: M0, requires_all: [G-00]}
+
+  # M1 - Virtualization and recovery
+
+  - {id: WP-002, name: "Hardware inventory and qualification", scope: B, milestone: M1, requires_all: [G-00]}
+
+  - {id: WP-003, name: "Primary host preparation", scope: B, milestone: M1, requires_all: [WP-002, G-01]}
+
+  - {id: WP-004, name: "Proxmox foundation", scope: B, milestone: M1, requires_all: [WP-003, G-02]}
+
+  - {id: WP-005, name: "Persistent storage", scope: B, milestone: M1, requires_all: [WP-004, G-02]}
+
+  - {id: WP-006, name: "Independent backup and recovery", scope: B, milestone: M1, requires_all: [WP-005, G-03]}
+
+  - {id: WP-028, name: "Baseline operational health and change controls", scope: B, milestone: M1, requires_all: [WP-004, WP-006]}
+
+  # M2 - Segmented household network
+
+  - {id: WP-007, name: "Physical network preparation", scope: B, milestone: M2, requires_all: [WP-002, G-04]}
+
+  - {id: WP-008, name: "OPNsense staging deployment", scope: B, milestone: M2, requires_all: [WP-004, WP-007, G-05]}
+
+  - {id: WP-009, name: "VLAN and segmentation policy", scope: B, milestone: M2, requires_all: [WP-008]}
+
+  - {id: WP-010, name: "Wireless infrastructure", scope: B, milestone: M2, requires_all: [WP-007, WP-009, G-06]}
+
+  - {id: WP-011, name: "Residential network cutover", scope: B, milestone: M2, requires_all: [WP-006, WP-009, WP-010, WP-012, G-07]}
+
+  - {id: WP-012, name: "Emergency household recovery", scope: B, milestone: M2, requires_all: [WP-006, WP-008, WP-009, G-07]}
+
+  # M3 - Initial operational services
+
+  - {id: WP-013, name: "Operational Active Directory", scope: B, milestone: M3, requires_all: [WP-006, WP-009, WP-028, G-08/WP-013, G-09/WP-013]}
+
+  - {id: WP-014, name: "Windows endpoints and pilot management", scope: B, milestone: M3, requires_all: [WP-013, G-08/WP-014, G-09/WP-014]}
+
+  - {id: WP-015, name: "Local Jellyfin", scope: B, milestone: M3, requires_all: [WP-005, WP-006, WP-009, WP-028, G-09/WP-015]}
+
+  - {id: WP-016, name: "Secure remote administration", scope: B, milestone: M3, requires_all: [WP-006, WP-009, WP-012, WP-028, G-10/WP-016]}
+
+  # M4 - Hybrid identity and remote media
+
+  - {id: WP-017, name: "Public media access", scope: L, milestone: M4, requires_all: [WP-015, WP-028, G-09/WP-017, G-10/WP-017]}
+
+  - {id: WP-018, name: "Hybrid Microsoft identity", scope: L, milestone: M4, requires_all: [WP-013, WP-014, WP-028, G-08/WP-018, G-09/WP-018, G-11]}
+
+  # M5 - Observability
+
+  - {id: WP-019, name: "Monitoring and independent alerting", scope: L, milestone: M5, requires_all: [WP-009, WP-028, G-09/WP-019, G-12]}
+
+  - {id: WP-020, name: "Centralized logging", scope: L, milestone: M5, requires_all: [WP-019, G-09/WP-020]}
+
+  # M6 - Repeatable infrastructure engineering
+
+  - {id: WP-021, name: "Reusable VM templates", scope: L, milestone: M6, requires_all: [WP-004, WP-005, G-09/WP-021]}
+
+  - {id: WP-022, name: "Infrastructure as Code in SANDBOX", scope: L, milestone: M6, requires_all: [WP-021, WP-009, G-09/WP-022, G-13]}
+
+  - {id: WP-023, name: "Configuration automation in SANDBOX", scope: L, milestone: M6, requires_all: [WP-021, WP-009, G-09/WP-023]}
+
+  - {id: WP-024, name: "Controlled CI/CD and operational adoption", scope: L, milestone: M6, requires_all: [WP-022, WP-023, WP-006, WP-028, G-13, G-14]}
+
+  # M7 - Continued resilience and platform maturity
+
+  - {id: WP-025, name: "Additional host deployment", scope: E, milestone: M7, requires_all: [WP-004, G-15]}
+
+  - {id: WP-026, name: "Primary server migration", scope: E, milestone: M7, requires_all: [WP-004, WP-006, G-16]}
+
+  - {id: WP-027, name: "Encrypted off-site recovery", scope: L, milestone: M7, requires_all: [WP-006, G-17]}
+
+  - {id: WP-029, name: "Dedicated administrative VM", scope: E, milestone: M7, requires_all: [WP-013, G-09/WP-029, G-08/WP-029]}
+
+  - {id: WP-030, name: "Dedicated physical backup server", scope: E, milestone: M7, requires_all: [WP-006, G-18]}
+
+  - {id: WP-031, name: "Internal applications and directory integration", scope: E, milestone: M7, requires_all: [WP-013, WP-006, WP-009, WP-028, G-09/WP-031]}
+
+  - {id: WP-032, name: "Intune and advanced Entra controls", scope: E, milestone: M7, requires_all: [WP-018, G-19]}
+
+  - {id: WP-033, name: "Kubernetes laboratory", scope: E, milestone: M7, requires_all: [WP-022, WP-023, G-09/WP-033]}
+
+  - {id: WP-034, name: "Self-service provisioning", scope: E, milestone: M7, requires_all: [WP-024, WP-033, G-09/WP-034]}
+
+  - {id: WP-035, name: "Physical firewall and power resilience", scope: E, milestone: M7, requires_all: [WP-011, G-20]}
+
+  - {id: WP-036, name: "Isolated identity application experiments", scope: E, milestone: M7, requires_all: [WP-021, WP-009, G-09/WP-036]}
+
+  - {id: WP-037, name: "Alternative hypervisor laboratory", scope: E, milestone: M7, requires_all: [WP-002, G-21]}

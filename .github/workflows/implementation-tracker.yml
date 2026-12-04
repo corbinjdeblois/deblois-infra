@@ -1,0 +1,121 @@
+
+name: Implementation Tracker
+
+on:
+  workflow_dispatch:
+
+  issues:
+    types:
+      - opened
+      - closed
+      - reopened
+      - edited
+      - labeled
+      - unlabeled
+      - deleted
+
+  issue_comment:
+    types:
+      - created
+      - edited
+      - deleted
+
+  push:
+    branches:
+      - main
+
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: implementation-tracker-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh implementation tracker
+
+    if: >-
+      github.repository == 'corbinjdeblois/deblois-infra' &&
+      github.ref == 'refs/heads/main' &&
+      !github.event.issue.pull_request &&
+      (
+        github.event_name == 'schedule' ||
+        github.actor == github.repository_owner
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      TRACKER_PATH: executable-infrastructure/implementation-tracker
+
+    steps:
+      - name: Checkout trusted main branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+
+          git init
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          git fetch --no-tags origin refs/heads/main
+          git checkout -B main FETCH_HEAD
+
+      - name: Prepare Python environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tracker-venv"
+
+          echo "TRACKER_PYTHON=$RUNNER_TEMP/tracker-venv/bin/python" >> "$GITHUB_ENV"
+
+          "$RUNNER_TEMP/tracker-venv/bin/python" -m pip install \
+            -r "$TRACKER_PATH/requirements.txt"
+
+      - name: Run tracker unit tests
+        run: |
+          "$TRACKER_PYTHON" -m unittest discover \
+            -s "$TRACKER_PATH/tests" \
+            -v
+
+      - name: Validate dependency manifest
+        run: |
+          "$TRACKER_PYTHON" \
+            "$TRACKER_PATH/update_implementation.py"
+
+      - name: Synchronize issue labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$TRACKER_PYTHON" \
+            "$TRACKER_PATH/update_implementation.py" \
+            --sync-labels
+
+      - name: Generate implementation dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$TRACKER_PYTHON" \
+            "$TRACKER_PATH/update_implementation.py" \
+            --update-readme
+
+      - name: Publish dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "Dashboard unchanged. Nothing to publish."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- README.md
+          git commit -m "chore(tracker): refresh implementation dashboard"
+
+          git push origin HEAD:refs/heads/main
