@@ -9,7 +9,185 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 ## Implementation progress
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Tracker not yet implemented (WP-001 pending). Live readiness will be generated here after approval and tracker verification.
+Last successful dashboard publication (UTC): 2026-12-04T15:47:01Z
+
+## Implementation progress
+
+Generated from GitHub issue states and the reviewed dependency manifest.
+
+### Progress summary
+
+| Scope | Complete | Total | Progress |
+| --- | ---: | ---: | ---: |
+| Initial baseline | 0 | 17 | 0% |
+| Required later maturity | 0 | 9 | 0% |
+| Selected enhancements | 0 | 0 | N/A |
+
+### Baseline dependency graph
+
+Solid arrows represent mandatory prerequisites. Dotted arrows entering OR groups represent alternative prerequisites.
+
+```mermaid
+flowchart TD
+    n_G_00["G-00<br/>Complete"]:::complete
+    n_G_01["G-01<br/>Blocked"]:::blocked
+    n_G_02["G-02<br/>Ready"]:::ready
+    n_G_03["G-03<br/>Ready"]:::ready
+    n_G_04["G-04<br/>Ready"]:::ready
+    n_G_05["G-05<br/>Ready"]:::ready
+    n_G_06["G-06<br/>Ready"]:::ready
+    n_G_07["G-07<br/>Ready"]:::ready
+    n_G_08__WP_013["G-08/WP-013<br/>Ready"]:::ready
+    n_G_08__WP_014["G-08/WP-014<br/>Ready"]:::ready
+    n_G_09__WP_013["G-09/WP-013<br/>Ready"]:::ready
+    n_G_09__WP_014["G-09/WP-014<br/>Ready"]:::ready
+    n_G_09__WP_015["G-09/WP-015<br/>Ready"]:::ready
+    n_G_10__WP_016["G-10/WP-016<br/>Ready"]:::ready
+    n_HOST_PC_QUALIFIED["HOST-PC-QUALIFIED<br/>Blocked"]:::blocked
+    n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Blocked"]:::blocked
+    n_WP_001["WP-001<br/>In progress"]:::active
+    n_WP_002["WP-002<br/>Ready"]:::ready
+    n_WP_003["WP-003<br/>Blocked"]:::blocked
+    n_WP_004["WP-004<br/>Blocked"]:::blocked
+    n_WP_005["WP-005<br/>Blocked"]:::blocked
+    n_WP_006["WP-006<br/>Blocked"]:::blocked
+    n_WP_007["WP-007<br/>Blocked"]:::blocked
+    n_WP_008["WP-008<br/>Blocked"]:::blocked
+    n_WP_009["WP-009<br/>Blocked"]:::blocked
+    n_WP_010["WP-010<br/>Blocked"]:::blocked
+    n_WP_011["WP-011<br/>Blocked"]:::blocked
+    n_WP_012["WP-012<br/>Blocked"]:::blocked
+    n_WP_013["WP-013<br/>Blocked"]:::blocked
+    n_WP_014["WP-014<br/>Blocked"]:::blocked
+    n_WP_015["WP-015<br/>Blocked"]:::blocked
+    n_WP_016["WP-016<br/>Blocked"]:::blocked
+    n_WP_028["WP-028<br/>Blocked"]:::blocked
+    n_WP_002 --> n_G_01
+    n_WP_002 --> n_HOST_PC_QUALIFIED
+    n_WP_002 --> n_HOST_SERVER_QUALIFIED
+    n_G_00 --> n_WP_001
+    n_G_00 --> n_WP_002
+    n_WP_002 --> n_WP_003
+    n_G_01 --> n_WP_003
+    n_WP_003 --> n_WP_004
+    n_G_02 --> n_WP_004
+    n_WP_004 --> n_WP_005
+    n_G_02 --> n_WP_005
+    n_WP_005 --> n_WP_006
+    n_G_03 --> n_WP_006
+    n_WP_002 --> n_WP_007
+    n_G_04 --> n_WP_007
+    n_WP_004 --> n_WP_008
+    n_WP_007 --> n_WP_008
+    n_G_05 --> n_WP_008
+    n_WP_008 --> n_WP_009
+    n_WP_007 --> n_WP_010
+    n_WP_009 --> n_WP_010
+    n_G_06 --> n_WP_010
+    n_WP_006 --> n_WP_011
+    n_WP_009 --> n_WP_011
+    n_WP_010 --> n_WP_011
+    n_WP_012 --> n_WP_011
+    n_G_07 --> n_WP_011
+    n_WP_006 --> n_WP_012
+    n_WP_008 --> n_WP_012
+    n_WP_009 --> n_WP_012
+    n_G_07 --> n_WP_012
+    n_WP_006 --> n_WP_013
+    n_WP_009 --> n_WP_013
+    n_WP_028 --> n_WP_013
+    n_G_08__WP_013 --> n_WP_013
+    n_G_09__WP_013 --> n_WP_013
+    n_WP_013 --> n_WP_014
+    n_G_08__WP_014 --> n_WP_014
+    n_G_09__WP_014 --> n_WP_014
+    n_WP_005 --> n_WP_015
+    n_WP_006 --> n_WP_015
+    n_WP_009 --> n_WP_015
+    n_WP_028 --> n_WP_015
+    n_G_09__WP_015 --> n_WP_015
+    n_WP_006 --> n_WP_016
+    n_WP_009 --> n_WP_016
+    n_WP_012 --> n_WP_016
+    n_WP_028 --> n_WP_016
+    n_G_10__WP_016 --> n_WP_016
+    n_WP_004 --> n_WP_028
+    n_WP_006 --> n_WP_028
+    n_G_01_or_0{"OR"}
+    n_HOST_PC_QUALIFIED -.-> n_G_01_or_0
+    n_HOST_SERVER_QUALIFIED -.-> n_G_01_or_0
+    n_G_01_or_0 --> n_G_01
+    classDef complete fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef ready fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef active fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef blocked fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef deferred fill:#f1f5f9,stroke:#94a3b8,color:#334155
+    classDef review fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+```
+
+### Ready to implement
+
+- [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) — Hardware inventory and qualification
+
+### Work-package status
+
+#### Initial baseline
+
+| Work package | Name | State | Reason |
+| --- | --- | --- | --- |
+| [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | In progress | — |
+| [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Ready | — |
+| [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Blocked | Prerequisite incomplete: WP-002; Prerequisite incomplete: G-01 |
+| [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Blocked | Prerequisite incomplete: WP-003; Prerequisite incomplete: G-02 |
+| [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: G-02 |
+| [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
+| [WP-007](https://github.com/corbinjdeblois/deblois-infra/issues/49) | Physical network preparation | Blocked | Prerequisite incomplete: WP-002; Prerequisite incomplete: G-04 |
+| [WP-008](https://github.com/corbinjdeblois/deblois-infra/issues/50) | OPNsense staging deployment | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: WP-007; Prerequisite incomplete: G-05 |
+| [WP-009](https://github.com/corbinjdeblois/deblois-infra/issues/51) | VLAN and segmentation policy | Blocked | Prerequisite incomplete: WP-008 |
+| [WP-010](https://github.com/corbinjdeblois/deblois-infra/issues/52) | Wireless infrastructure | Blocked | Prerequisite incomplete: WP-007; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-06 |
+| [WP-011](https://github.com/corbinjdeblois/deblois-infra/issues/53) | Residential network cutover | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-010; Prerequisite incomplete: WP-012; Prerequisite incomplete: G-07 |
+| [WP-012](https://github.com/corbinjdeblois/deblois-infra/issues/54) | Emergency household recovery | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-008; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-07 |
+| [WP-013](https://github.com/corbinjdeblois/deblois-infra/issues/55) | Operational Active Directory | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-08/WP-013; Prerequisite incomplete: G-09/WP-013 |
+| [WP-014](https://github.com/corbinjdeblois/deblois-infra/issues/56) | Windows endpoints and pilot management | Blocked | Prerequisite incomplete: WP-013; Prerequisite incomplete: G-08/WP-014; Prerequisite incomplete: G-09/WP-014 |
+| [WP-015](https://github.com/corbinjdeblois/deblois-infra/issues/57) | Local Jellyfin | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-015 |
+| [WP-016](https://github.com/corbinjdeblois/deblois-infra/issues/58) | Secure remote administration | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-012; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-10/WP-016 |
+| [WP-028](https://github.com/corbinjdeblois/deblois-infra/issues/70) | Baseline operational health and change controls | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: WP-006 |
+
+#### Required later maturity
+
+| Work package | Name | State | Reason |
+| --- | --- | --- | --- |
+| [WP-017](https://github.com/corbinjdeblois/deblois-infra/issues/59) | Public media access | Blocked | Prerequisite incomplete: WP-015; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-017; Prerequisite incomplete: G-10/WP-017 |
+| [WP-018](https://github.com/corbinjdeblois/deblois-infra/issues/60) | Hybrid Microsoft identity | Blocked | Prerequisite incomplete: WP-013; Prerequisite incomplete: WP-014; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-08/WP-018; Prerequisite incomplete: G-09/WP-018; Prerequisite incomplete: G-11 |
+| [WP-019](https://github.com/corbinjdeblois/deblois-infra/issues/61) | Monitoring and independent alerting | Blocked | Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-019; Prerequisite incomplete: G-12 |
+| [WP-020](https://github.com/corbinjdeblois/deblois-infra/issues/62) | Centralized logging | Blocked | Prerequisite incomplete: WP-019; Prerequisite incomplete: G-09/WP-020 |
+| [WP-021](https://github.com/corbinjdeblois/deblois-infra/issues/63) | Reusable VM templates | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: WP-005; Prerequisite incomplete: G-09/WP-021 |
+| [WP-022](https://github.com/corbinjdeblois/deblois-infra/issues/64) | Infrastructure as Code in SANDBOX | Blocked | Prerequisite incomplete: WP-021; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-09/WP-022; Prerequisite incomplete: G-13 |
+| [WP-023](https://github.com/corbinjdeblois/deblois-infra/issues/65) | Configuration automation in SANDBOX | Blocked | Prerequisite incomplete: WP-021; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-09/WP-023 |
+| [WP-024](https://github.com/corbinjdeblois/deblois-infra/issues/66) | Controlled CI/CD and operational adoption | Blocked | Prerequisite incomplete: WP-022; Prerequisite incomplete: WP-023; Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-13; Prerequisite incomplete: G-14 |
+| [WP-027](https://github.com/corbinjdeblois/deblois-infra/issues/69) | Encrypted off-site recovery | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: G-17 |
+
+#### Selected enhancements
+
+| Work package | Name | State | Reason |
+| --- | --- | --- | --- |
+| [WP-025](https://github.com/corbinjdeblois/deblois-infra/issues/67) | Additional host deployment | Deferred | Scope not selected |
+| [WP-026](https://github.com/corbinjdeblois/deblois-infra/issues/68) | Primary server migration | Deferred | Scope not selected |
+| [WP-029](https://github.com/corbinjdeblois/deblois-infra/issues/71) | Dedicated administrative VM | Deferred | Scope not selected |
+| [WP-030](https://github.com/corbinjdeblois/deblois-infra/issues/72) | Dedicated physical backup server | Deferred | Scope not selected |
+| [WP-031](https://github.com/corbinjdeblois/deblois-infra/issues/73) | Internal applications and directory integration | Deferred | Scope not selected |
+| [WP-032](https://github.com/corbinjdeblois/deblois-infra/issues/74) | Intune and advanced Entra controls | Deferred | Scope not selected |
+| [WP-033](https://github.com/corbinjdeblois/deblois-infra/issues/75) | Kubernetes laboratory | Deferred | Scope not selected |
+| [WP-034](https://github.com/corbinjdeblois/deblois-infra/issues/76) | Self-service provisioning | Deferred | Scope not selected |
+| [WP-035](https://github.com/corbinjdeblois/deblois-infra/issues/77) | Physical firewall and power resilience | Deferred | Scope not selected |
+| [WP-036](https://github.com/corbinjdeblois/deblois-infra/issues/78) | Isolated identity application experiments | Deferred | Scope not selected |
+| [WP-037](https://github.com/corbinjdeblois/deblois-infra/issues/79) | Alternative hypervisor laboratory | Deferred | Scope not selected |
+
+Unselected enhancements do not contribute to the progress denominator.
+
+[Implementation plan](engineering/06-delivery-implementation-plan.md)
+
+[Verification and acceptance plan](engineering/07-plan-verification-acceptance.md)
 <!-- END IMPLEMENTATION TRACKER -->
 
 [Tracker guide](executable-infrastructure/implementation-tracker/README.md) · [Implementation plan](engineering/06-delivery-implementation-plan.md)
