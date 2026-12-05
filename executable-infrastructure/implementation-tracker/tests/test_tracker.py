@@ -327,7 +327,119 @@ class TestReadiness(unittest.TestCase):
 
         with self.assertRaises(ManifestError):
             evaluate_graph(graph, {})
+    
 
+    def test_and_dependency_branch_isolation(self):
+        """VT-001-01: AND prerequisites and unrelated branches."""
+
+        graph = {
+            "A": node("A"),
+            "B": node("B"),
+            "C": node("C", requires_all=["A", "B"]),
+            "D": node("D"),
+            "E": node("E", requires_all=["D"]),
+        }
+
+        for first, second in [("A", "B"), ("B", "A")]:
+
+            with self.subTest(first=first):
+
+                states = open_states(graph)
+
+                initial = evaluate_graph(graph, states)
+
+                self.assertEqual(initial["C"].state, "Blocked")
+
+                states[first] = completed()
+
+                partial = evaluate_graph(graph, states)
+
+                self.assertEqual(partial["C"].state, "Blocked")
+
+                states[second] = completed()
+
+                final = evaluate_graph(graph, states)
+
+                self.assertEqual(final["C"].state, "Ready")
+
+                for unrelated in ("D", "E"):
+                    self.assertEqual(
+                        initial[unrelated],
+                        partial[unrelated],
+                    )
+                    self.assertEqual(
+                        initial[unrelated],
+                        final[unrelated],
+                    )
+
+    def test_hardware_and_capacity_isolation(self):
+        """VT-001-03: Independent hardware and scoped gates."""
+
+        graph = {
+            "G-02": node("G-02", kind="gate"),
+            "G-09/AD": node("G-09/AD", kind="gate"),
+            "G-09/MEDIA": node("G-09/MEDIA", kind="gate"),
+
+            "HOST": node(
+                "HOST",
+                requires_all=["G-02"],
+            ),
+
+            "AD": node(
+                "AD",
+                requires_all=["G-09/AD"],
+            ),
+
+            "MEDIA": node(
+                "MEDIA",
+                requires_all=["G-09/MEDIA"],
+            ),
+
+            "UNRELATED": node("UNRELATED"),
+        }
+
+        states = open_states(graph)
+
+        initial = evaluate_graph(graph, states)
+
+        for package in ("HOST", "AD", "MEDIA"):
+            self.assertEqual(initial[package].state, "Blocked")
+
+        # Qualify capacity for AD only.
+        states["G-09/AD"] = completed()
+
+        results = evaluate_graph(graph, states)
+
+        self.assertEqual(results["AD"].state, "Ready")
+        self.assertEqual(results["MEDIA"].state, "Blocked")
+        self.assertEqual(results["HOST"].state, "Blocked")
+
+        self.assertIn(
+            "Prerequisite incomplete: G-02",
+            results["HOST"].reasons,
+        )
+
+        self.assertIn(
+            "Prerequisite incomplete: G-09/MEDIA",
+            results["MEDIA"].reasons,
+        )
+
+        # Qualify hardware independently.
+        states["G-02"] = completed()
+
+        results = evaluate_graph(graph, states)
+
+        self.assertEqual(results["HOST"].state, "Ready")
+        self.assertEqual(results["AD"].state, "Ready")
+        self.assertEqual(results["MEDIA"].state, "Blocked")
+
+        self.assertEqual(
+            initial["UNRELATED"],
+            results["UNRELATED"],
+        )
+
+
+    
 
 if __name__ == "__main__":
     unittest.main()
