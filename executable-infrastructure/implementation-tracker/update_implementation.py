@@ -15,6 +15,7 @@ from html import escape
 import os
 import tempfile
 import stat
+from urllib.parse import quote
 
 MANIFEST_PATH = Path(__file__).with_name("dependencies.yml")
 
