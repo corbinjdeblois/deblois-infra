@@ -1216,6 +1216,56 @@ class TestPublication(unittest.TestCase):
 
             self.assertFalse(changed)
 
+class TestTrustBoundary(unittest.TestCase):
+
+    def test_pull_requests_excluded(self):
+        """VT-001-11: Pull requests are not tracker issues."""
+
+        records = [
+            {
+                "number": 1,
+                "title": "Trusted issue",
+            },
+            {
+                "number": 2,
+                "title": "Untrusted pull request",
+                "pull_request": {},
+            },
+        ]
+
+        with patch.object(
+            tracker,
+            "github_api",
+            return_value=records,
+        ):
+            issues = tracker.get_repository_issues()
+
+        self.assertEqual(
+            [issue["number"] for issue in issues],
+            [1],
+        )
+
+    def test_untrusted_tracker_identifier(self):
+        """VT-001-11: Reject impersonation of tracker issues."""
+
+        graph = {
+            "WP-101": node("WP-101"),
+        }
+
+        issues = [
+            {
+                "number": 999,
+                "title": "WP-101 — Fake work package",
+                "body": "<!-- tracker-id: WP-101 -->",
+                "user": {
+                    "login": "untrusted-contributor"
+                },
+            }
+        ]
+
+        with self.assertRaises(tracker.GitHubError):
+            tracker.get_issue_mapping(graph, issues)
+
 
 if __name__ == "__main__":
     unittest.main()
