@@ -1253,11 +1253,11 @@ def get_owner_approval(issue_number):
             continue
 
         if decisions != ["APPROVED"]:
-            return False, None
+            return False, None, None
 
         # Require a fresh approval following any reopening.
         if comment["created_at"] <= latest_reopen:
-            return False, None
+            return False, None, None
 
         evidence = re.findall(
             r"(?m)^- Evidence: ([^\r\n]+)$",
@@ -1265,10 +1265,10 @@ def get_owner_approval(issue_number):
         )
 
         if len(evidence) != 1 or not evidence[0].strip():
-            return False, None
+            return False, None, None
 
         if evidence[0].strip().upper() in ("TBD", "NONE", "N/A"):
-            return False, None
+            return False, None, None
 
         hosts = re.findall(
             r"(?m)^- Selected host: ([A-Z0-9-]+)[ \t]*$",
@@ -1276,7 +1276,7 @@ def get_owner_approval(issue_number):
         )
 
         if len(hosts) > 1:
-            return False, None
+            return False, None, None
 
         selected_host = hosts[0] if hosts else None
 
