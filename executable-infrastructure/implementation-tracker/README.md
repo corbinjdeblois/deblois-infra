@@ -1,291 +1,113 @@
-
 # Implementation Tracker
 
-## 1. Purpose
+The tracker manages implementation readiness, not infrastructure deployment. GitHub Issues hold live state and acceptance decisions; the reviewed dependency manifest defines AND/OR dependencies and scoped gates. The root README is derived presentation.
 
-The implementation tracker provides dependency-driven work-package tracking for Deblois Tech.
+## Daily workflow
 
-It operates independently of the physical infrastructure and uses GitHub Issues, a version-controlled dependency manifest, Python and GitHub-hosted workflows.
+1. Synchronize your local checkout: `git pull --ff-only origin main`. If branches diverge, inspect the commits and reconcile without force-pushing.
+2. Open the [dashboard](../../README.md) and choose a Ready work package. Check its issue, prerequisites, [delivery plan](../../engineering/06-delivery-implementation-plan.md), [HLD](../../engineering/03-design-high-level.md), [LLD](../../engineering/04-design-low-level.md), [risk assessment](../../engineering/05-design-security-risk.md) and [acceptance plan](../../engineering/07-plan-verification-acceptance.md).
+3. Add `tracker:in-progress` to the issue. Check off implementation tasks as they are completed.
+4. Build and verify the capability. Update relevant inventory, systems and runbooks only where actual changes warrant it. Record evidence using the existing [verification template](../../operations/verification/template-verification.md); link the tested revision and results. Do not publish credentials, restricted logs or sensitive infrastructure details.
+5. Commit and push the evidence before acceptance. Once all applicable mandatory tests pass and risks are reviewed, add a new owner-authored issue comment:
 
-The tracker manages implementation readiness and progress. It does not provision, configure or modify operational infrastructure.
+       - Decision: APPROVED
+       - Evidence: operations/verification/WP-NNN-example.md
 
-## 2. Engineering references
+   Replace the example with the actual committed evidence path. For G-01, include exactly one additional line: `- Selected host: HOST-PC-QUALIFIED` or `- Selected host: HOST-SERVER-QUALIFIED`, as appropriate. Qualify the relevant host first.
+6. Close as completed. Remove the manual in-progress label when work is finished. The hosted workflow recalculates status labels and the dashboard; check the [Actions history](https://github.com/corbinjdeblois/deblois-infra/actions) if the display has not updated.
 
-- [High-Level Design](../../engineering/03-design-high-level.md)
-- [Low-Level Design — Section 13](../../engineering/04-design-low-level.md)
-- [Implementation Plan — Section 8](../../engineering/06-delivery-implementation-plan.md)
-- [Verification & Acceptance Plan — Section 4](../../engineering/07-plan-verification-acceptance.md)
-- [WP-001 Verification Record](../../operations/verification/WP-001-tracker.md)
+Do not close a prerequisite merely to unlock work. A gate is approval of a condition, not acceptance of the dependent service. If a prerequisite or accepted configuration changes, reopen the relevant issue or post a new owner comment containing `- Decision: INVALIDATED`. Revalidate affected work and post a fresh approval, rather than editing an old approval. Approval must follow reopening and the effective acceptance (approval and closure) of each required prerequisite. Allow for GitHub's one-second timestamp resolution. Do not delete decision history.
 
-## 3. Sources of truth
-
-| Record | Authority |
-| --- | --- |
-| Implementation strategy | Document 06 |
-| Dependency definitions | Reviewed dependencies.yml |
-| Live implementation status | GitHub Issues |
-| Acceptance evidence | Verification records and linked issue evidence |
-| Generated dashboard | Derived presentation only |
-
-The generated dashboard is not an independent source of implementation status.
-
-## 4. Repository structure
-
-The following structure represents the intended completed implementation.
-
-    implementation-tracker/
-    ├── README.md
-    ├── dependencies.yml
-    ├── update_implementation.py
-    └── tests/
-        └── test_tracker.py
-
-Associated repository files:
-
-    .github/
-    ├── ISSUE_TEMPLATE/
-    │   └── work-package.md
-    └── workflows/
-        └── implementation-tracker.yml
-
-    operations/verification/
-    └── WP-001-tracker.md
-
-The generated dashboard will reside within the reserved section of the root README.md.
-
-## 5. Dependency manifest
-
-The dependency manifest translates the work-package catalogue and prerequisite gates defined in Document 06 into machine-readable YAML.
-
-### 5.1 Structure
-
-| Section | Purpose |
-| --- | --- |
-| schema_version | Manifest format version |
-| milestones | Engineering milestone identifiers and names |
-| gates | Prerequisite qualification and approval definitions |
-| alternatives | Conditional prerequisite paths |
-| work_packages | Work-package identifiers, scope and dependencies |
-
-### 5.2 Identifiers
-
-Engineering identifiers remain independent of GitHub issue numbers.
-
-| Identifier | Meaning |
-| --- | --- |
-| M0–M7 | Delivery milestones |
-| WP-001–WP-037 | Work packages |
-| G-00–G-21 | Prerequisite gate definitions |
-| G-NN/WP-NNN | Scoped gate instance |
-| HOST-PC-QUALIFIED | Existing PC qualification |
-| HOST-SERVER-QUALIFIED | Replacement server qualification |
-
-Identifiers remain stable throughout the engineering lifecycle.
-
-### 5.3 Dependency fields
-
-| Field | Purpose |
-| --- | --- |
-| id | Stable engineering identifier |
-| name | Human-readable name |
-| scope | Work-package scope classification |
-| milestone | Associated delivery milestone |
-| requires_all | Mandatory AND prerequisites |
-| requires_any | Alternative prerequisite groups |
-| scoped | Indicates a gate requiring independent scoped instances |
-| completion | Additional completion semantics where applicable |
-
-### 5.4 Dependency semantics
-
-- Every prerequisite in `requires_all` must be satisfied.
-- At least one prerequisite in each `requires_any` group must be satisfied.
-- Scoped gates apply only to their associated workload or service.
-- Host selection requires an explicitly selected qualified host and supporting evidence.
-- Invalidated prerequisites require dependent work to be reviewed.
-- Closed-not-planned issues do not satisfy prerequisites.
-- Milestone order does not override actual dependency relationships.
-
-### 5.5 Scope classifications
-
-| Code | Meaning |
-| --- | --- |
-| B | Initial baseline |
-| L | Required later maturity |
-| E | Optional or conditional enhancement |
-
-Optional enhancements are excluded from the baseline completion denominator.
-
-Required later maturity remains part of the overall implementation scope.
-
-## 6. Python implementation
-
-### 6.1 Development dependencies
-
-- Python 3.10 or later.
-- PyYAML.
-- Python standard library unittest module.
-
-The reviewed software dependency versions will be pinned before hosted workflow deployment.
-
-### 6.2 Manifest loading and validation
-
-The manifest loader reads dependencies.yml and constructs a normalized dependency graph.
-
-Validation includes:
-
-- Supported manifest schema version.
-- Duplicate YAML mapping keys.
-- Duplicate engineering identifiers.
-- Valid milestone references.
-- Valid dependency lists and OR groups.
-- Valid scope classifications.
-- Valid scoped gate references.
-- Missing prerequisite references.
-- Circular dependencies, including potential OR paths.
-
-Scoped gate definitions are expanded into independent graph instances.
-
-Invalid dependency definitions prevent tracker evaluation.
-
-### 6.3 Readiness evaluation
-
-The readiness evaluator operates independently of GitHub API access.
-
-It accepts a validated dependency graph and normalized issue states, returning a derived state and explanatory reasons for each graph node.
-
-The GitHub adapter is responsible for retrieving issue states and establishing evidence validity before evaluation.
-
-### 6.4 State model
+## States and scope
 
 | State | Meaning |
 | --- | --- |
-| Complete | Closed as completed with valid evidence and satisfied prerequisites |
-| Ready | Applicable work with all prerequisites satisfied |
-| In progress | Applicable ready work actively being implemented |
-| Blocked | One or more required conditions are unsatisfied |
-| Deferred | Optional unselected or inapplicable work |
-| Needs review | Previously completed or active work with invalid prerequisites or evidence |
+| Complete | Closed as completed, valid owner attestation, current prerequisites |
+| Ready | Applicable work with satisfied prerequisites |
+| In progress | Ready work marked active by the owner |
+| Blocked | Required conditions unsatisfied or closed not planned |
+| Deferred | Unselected optional scope or unused alternative |
+| Needs review | Accepted or active work with invalid prerequisites or inconsistent evidence |
 
-The evaluator does not modify infrastructure or automatically approve work-package completion.
+Manual inputs: `tracker:in-progress` marks active work; `tracker:selected` opts an enhancement into scope; `tracker:deferred` defers an unused host alternative. To remove an optional enhancement from scope, remove its selected label and record the decision. Do not manually maintain the six derived `status:*` labels.
 
-Evidence freshness, explicit deferral handling and revalidation following prerequisite changes require further implementation and verification.
+Scope B (17 initial baseline packages), L (9 required later maturity packages) and E (11 available optional enhancements) are reported separately; only selected enhancements contribute to their denominator. Gates and alternatives are not work packages. Issue numbers are independent of engineering identifiers. The catalogue currently contains 79 tracker issues and 115 unconditional native links.
 
-### 6.5 GitHub API adapter
+## Files and maintenance
 
-The tracker uses the authenticated GitHub CLI to retrieve
-repository milestones and issues.
+| File | Purpose |
+| --- | --- |
+| dependencies.yml | Reviewed graph, stable IDs, milestones and scope |
+| update_implementation.py | Manifest validation, evaluator, GitHub adapter, label and README publication |
+| requirements.txt | Pinned Python dependency |
+| tests/ | Evaluator, adapter, publication and isolated integration fixtures |
+| ../../.github/workflows/implementation-tracker.yml | Hosted metadata refresh |
+| ../../operations/verification/WP-001-tracker.md | Acceptance record |
 
-Engineering milestone identifiers are mapped to GitHub
-milestone numbers. Tracker-managed issues are identified
-using a hidden `tracker-id` Markdown marker.
+Native issue links represent only unconditional AND prerequisites. Each OR group is evaluated by Python; host selection requires a valid explicit selection. Scoped gates are independent. Change graph definitions only with corresponding approved engineering changes. Do not duplicate or repurpose stable IDs.
 
-Duplicate identifiers and missing milestone mappings
-prevent further processing.
+The workflow runs from trusted main on GitHub-hosted Ubuntu, with contents/issues write permissions, serialized runs, owner event filtering, manual dispatch and hourly scheduled reconciliation. It runs tests before writes, updates only managed labels, and publishes only changes to the reserved README section. It uses an ordinary non-force push; a conflict fails safely. No infrastructure access, PAT or private runner is required. A scheduled run is a fallback, not a guaranteed refresh deadline. The dashboard timestamp records changed publication, not every successful check.
 
-The `--github-preview` option provides a read-only preview
-of missing tracker issues.
+## Local commands
 
-### 6.6 Dashboard generation
+From this tracker directory, using the existing PowerShell virtual environment:
 
-Pending implementation.
+```powershell
+$python = "$env:TEMP\deblois-tracker-venv\Scripts\python.exe"
+& $python -m unittest discover -s tests -v
+& $python update_implementation.py --live-status
+```
 
-The generated dashboard will reflect evaluated issue states, prerequisite relationships, blocker reasons and separate progress counts for baseline, required later maturity and selected enhancements.
+For a new environment, run `py -m venv "$env:TEMP\deblois-tracker-venv"` and install `requirements.txt` using that environment's Python. Authenticate GitHub CLI using `gh auth login` for live operations. Tests do not need GitHub credentials.
 
-Only the reserved tracker section of the root README.md may be modified.
+| Command option | Effect |
+| --- | --- |
+| none | Validate manifest and print counts |
+| --github-preview | Read-only seed preview |
+| --seed ID / all | Create missing tracker issues, owner only |
+| --dependency-preview ID / all | Inspect native AND links |
+| --link-dependencies ID / all | Add missing native AND links, owner only |
+| --live-status | Read-only readiness evaluation |
+| --dashboard-preview | Print generated Markdown |
+| --label-preview | Preview derived label changes |
+| --sync-labels | Apply derived labels |
+| --update-readme | Update local root README only |
 
-## 7. Local usage
+Unexpected dependencies or invalid markers require investigation, not automatic removal. Run only one manual writer at a time.
 
-### 7.1 Development environment
+## Manual fallback and recovery
 
-Create an isolated Python environment and install PyYAML.
+If the workflow fails, inspect its failed step using Actions or `gh run view --log-failed`. The last valid README remains identifiable by its publication timestamp. If the API is unavailable, maintain issue/task evidence manually where possible and do not infer completion from stale output.
 
-Example using PowerShell from the repository root:
+For a controlled manual refresh while GitHub API access is available:
 
-    py -m venv "$env:TEMP\deblois-tracker-venv"
+```powershell
+gh workflow disable implementation-tracker.yml
+gh workflow list --all
+gh run list --workflow implementation-tracker.yml
+```
 
-    & "$env:TEMP\deblois-tracker-venv\Scripts\python.exe" -m pip install PyYAML
+Confirm disabled and no active runs. Pull current main; stop if divergent. From the tracker directory:
 
-The virtual environment is located outside the repository.
+```powershell
+& $python update_implementation.py --live-status
+& $python update_implementation.py --label-preview
+& $python update_implementation.py --sync-labels
+& $python update_implementation.py --update-readme
+git diff -- ../../README.md
+```
 
-### 7.2 Manifest validation
+Review that only the generated section changed. If there is a change, stage only the root README, commit and push normally. If rejected, preserve local work, fetch and regenerate from the newer approved revision; never force-push a stale dashboard. Resume automation:
 
-From the repository root:
+```powershell
+gh workflow enable implementation-tracker.yml
+gh workflow run implementation-tracker.yml --ref main
+```
 
-    & "$env:TEMP\deblois-tracker-venv\Scripts\python.exe" executable-infrastructure/implementation-tracker/update_implementation.py
+Verify the run, labels, dashboard and blocker reasons, then pull the updated main. If manual changes were made to issue state, restore the true state, not merely the display.
 
-The current command-line entry point loads and validates the manifest and reports graph statistics.
+## Boundaries
 
-Live GitHub evaluation is not yet implemented.
+Owner attestation is not independent verification of evidence contents. Keep decision comments immutable and retain history. A deleted historical decision cannot always be reconstructed from current comments; an active item whose prerequisite has been reaccepted may require a manual review before continuing. Public tracker-marker impersonation fails closed and requires owner investigation. The API reads are not a transaction; subsequent refreshes reconcile intervening issue changes. These limitations do not authorize unverified acceptance or automated infrastructure action.
 
-### 7.3 Unit tests
-
-From the implementation-tracker directory:
-
-    python -m unittest discover -s tests -v
-
-Alternatively, from the repository root using the isolated environment:
-
-    Push-Location executable-infrastructure/implementation-tracker
-
-    & "$env:TEMP\deblois-tracker-venv\Scripts\python.exe" -m unittest discover -s tests -v
-
-    Pop-Location
-
-The initial unit-test suite exercises:
-
-- Manifest validation.
-- Duplicate identifiers and YAML keys.
-- Missing dependency references.
-- Circular AND and OR dependencies.
-- AND and OR evaluation.
-- Host selection.
-- Scoped gates.
-- Prerequisite invalidation.
-- Completion evidence.
-- Optional scope.
-- Missing issue states.
-
-Tests use synthetic issue states and do not require GitHub credentials or infrastructure connectivity.
-
-## 8. Hosted workflow
-
-Pending implementation and verification.
-
-The workflow will execute using GitHub-hosted runners and refresh the tracker following relevant repository and issue events.
-
-Manual refresh will also be supported.
-
-The workflow must preserve manually maintained README content, prevent uncontrolled write loops and fail safely when configuration or API errors occur.
-
-## 9. Security boundary
-
-The tracker must operate using narrowly scoped repository permissions.
-
-It must not have:
-
-- Privileged infrastructure credentials.
-- Private network connectivity to operational infrastructure.
-- Infrastructure deployment permissions.
-- Access to restricted inventory or recovery information.
-
-Public issue content is treated as untrusted input.
-
-Generated output must contain only reviewed identifiers and sanitized status information.
-
-## 10. Manual fallback
-
-If tracker automation is unavailable, maintain work-package status and evidence manually in GitHub Issues.
-
-Review prerequisites against the dependency manifest and do not mark work complete without valid acceptance evidence.
-
-When automation is restored, reconcile the dashboard and derived labels against authoritative issue states.
-
-The detailed refresh and reconciliation procedure will be completed and verified during WP-001.
-
-## 11. Verification and acceptance
-
-Formal acceptance is governed by Document 07, specifically VT-001-01 through VT-001-12.
-
-Actual results and evidence are maintained in the [WP-001 verification record](../../operations/verification/WP-001-tracker.md).
-
-The tracker is not considered operationally accepted until all applicable acceptance cases pass and owner acceptance is recorded.
+See the [verification record](../../operations/verification/WP-001-tracker.md) for executed checks, evidence and owner acceptance status.

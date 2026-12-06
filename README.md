@@ -4,9 +4,7 @@
 
 Deblois Tech is a personal and small-business infrastructure platform and a hands-on engineering lab. The project follows the complete infrastructure lifecycle — from requirements and architecture to deployment, verification, recovery and continuous improvement.
 
-**Status:** Design and delivery planning complete; Document 07 and readiness review pending.
-
-## Implementation progress
+**Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
 Last successful dashboard publication (UTC): 2026-12-06T21:14:11Z
