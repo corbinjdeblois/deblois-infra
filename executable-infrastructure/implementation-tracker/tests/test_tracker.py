@@ -7,8 +7,12 @@ from tempfile import TemporaryDirectory
 from dataclasses import replace
 from datetime import datetime, timezone, timedelta
 from itertools import count
-
+from unittest.mock import patch
+import update_implementation as tracker
 import yaml
+import subprocess
+import tempfile
+from pathlib import Path
 
 from update_implementation import (
     IssueState,
@@ -580,6 +584,638 @@ class TestReadiness(unittest.TestCase):
             "Ready",
         )
     
+
+class TestApprovalEvidence(unittest.TestCase):
+
+    def approval_comment(self, **overrides):
+
+        comment = {
+            "id": 100,
+            "user": {
+                "login": tracker.REPOSITORY.split("/")[0]
+            },
+            "body": (
+                "- Decision: APPROVED\n"
+                "- Evidence: verification/test.md"
+            ),
+            "created_at": "2026-12-05T12:00:00Z",
+            "updated_at": "2026-12-05T12:00:00Z",
+        }
+
+        comment.update(overrides)
+
+        return comment
+
+    def evaluate_approval(self, comments, events=None):
+
+        with patch.object(
+            tracker,
+            "github_api",
+            side_effect=[comments, events or []],
+        ):
+            return tracker.get_owner_approval(1)
+
+    def test_valid_owner_approval(self):
+        """Accept explicit, unedited owner approval."""
+
+        valid, host, timestamp = self.evaluate_approval(
+            [self.approval_comment()]
+        )
+
+        self.assertTrue(valid)
+        self.assertIsNone(host)
+        self.assertIsNotNone(timestamp)
+
+    def test_untrusted_approval(self):
+        """Reject approvals from unrelated GitHub users."""
+
+        comment = self.approval_comment(
+            user={"login": "untrusted-user"}
+        )
+
+        valid, _, _ = self.evaluate_approval([comment])
+
+        self.assertFalse(valid)
+
+    def test_invalid_approval_evidence(self):
+        """Reject missing, placeholder or edited evidence."""
+
+        fixtures = [
+            self.approval_comment(
+                body="- Decision: APPROVED"
+            ),
+            self.approval_comment(
+                body=(
+                    "- Decision: APPROVED\n"
+                    "- Evidence: TBD"
+                )
+            ),
+            self.approval_comment(
+                updated_at="2026-12-05T13:00:00Z"
+            ),
+        ]
+
+        for comment in fixtures:
+
+            with self.subTest(comment=comment):
+
+                valid, _, _ = self.evaluate_approval(
+                    [comment]
+                )
+
+                self.assertFalse(valid)
+
+    def test_reopened_issue_requires_fresh_approval(self):
+        """Reject approval issued before reopening."""
+
+        events = [
+            {
+                "event": "reopened",
+                "created_at": "2026-12-05T13:00:00Z",
+            }
+        ]
+
+        old = self.approval_comment()
+
+        valid, _, _ = self.evaluate_approval(
+            [old],
+            events,
+        )
+
+        self.assertFalse(valid)
+
+        fresh = self.approval_comment(
+            id=101,
+            created_at="2026-12-05T14:00:00Z",
+            updated_at="2026-12-05T14:00:00Z",
+        )
+
+        valid, _, _ = self.evaluate_approval(
+            [old, fresh],
+            events,
+        )
+
+        self.assertTrue(valid)
+
+    def test_explicit_evidence_invalidation(self):
+        """A newer invalidation supersedes approval."""
+
+        approved = self.approval_comment()
+
+        invalidated = self.approval_comment(
+            id=101,
+            body="- Decision: INVALIDATED",
+            created_at="2026-12-05T13:00:00Z",
+            updated_at="2026-12-05T13:00:00Z",
+        )
+
+        valid, _, _ = self.evaluate_approval(
+            [approved, invalidated]
+        )
+
+        self.assertFalse(valid)
+    
+
+class TestFailureHandling(unittest.TestCase):
+
+    def test_github_api_failure(self):
+        """VT-001-06: API failures must be visible."""
+
+        error = subprocess.CalledProcessError(
+            returncode=1,
+            cmd=["gh", "api"],
+            stderr="HTTP 503: Service unavailable",
+        )
+
+        with patch.object(
+            tracker.subprocess,
+            "run",
+            side_effect=error,
+        ):
+            with self.assertRaisesRegex(
+                tracker.GitHubError,
+                "Service unavailable",
+            ):
+                tracker.github_api("user")
+
+    def test_invalid_api_response(self):
+        """VT-001-06: Reject malformed API responses."""
+
+        response = subprocess.CompletedProcess(
+            args=["gh", "api"],
+            returncode=0,
+            stdout="Invalid JSON response",
+            stderr="",
+        )
+
+        with patch.object(
+            tracker.subprocess,
+            "run",
+            return_value=response,
+        ):
+            with self.assertRaises(tracker.GitHubError):
+                tracker.github_api("user")
+
+    def test_inconsistent_approval_evidence(self):
+        """VT-001-06: Reject contradictory approval decisions."""
+
+        comment = {
+            "id": 100,
+            "user": {
+                "login": tracker.REPOSITORY.split("/")[0]
+            },
+            "body": (
+                "- Decision: APPROVED\n"
+                "- Decision: INVALIDATED\n"
+                "- Evidence: verification/test.md"
+            ),
+            "created_at": "2026-12-05T12:00:00Z",
+            "updated_at": "2026-12-05T12:00:00Z",
+        }
+
+        with patch.object(
+            tracker,
+            "github_api",
+            side_effect=[[comment], []],
+        ):
+            valid, host, timestamp = (
+                tracker.get_owner_approval(1)
+            )
+
+        self.assertFalse(valid)
+        self.assertIsNone(host)
+        self.assertIsNone(timestamp)
+
+    def test_api_failure_preserves_readme(self):
+        """VT-001-06: Failed refresh preserves last valid output."""
+
+        original = (
+            b"# Deblois Tech\n\n"
+            b"<!-- BEGIN IMPLEMENTATION TRACKER -->\n"
+            b"Last successful dashboard publication (UTC): "
+            b"2026-12-05T12:00:00Z\n\n"
+            b"Last valid dashboard\n"
+            b"<!-- END IMPLEMENTATION TRACKER -->\n"
+            b"\nManual content\n"
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+
+            readme = Path(directory) / "README.md"
+            readme.write_bytes(original)
+
+            with patch.object(
+                tracker, "README_PATH", readme
+            ), patch.object(
+                tracker,
+                "load_live_issue_states",
+                side_effect=tracker.GitHubError(
+                    "API unavailable"
+                ),
+            ):
+                with self.assertRaises(tracker.GitHubError):
+                    tracker.update_readme({})
+
+            self.assertEqual(
+                readme.read_bytes(),
+                original,
+            )
+
+class TestPublication(unittest.TestCase):
+
+    def valid_readme(self):
+        return (
+            b"# Deblois Tech\n\n"
+            b"Manual introduction\n\n"
+            b"<!-- BEGIN IMPLEMENTATION TRACKER -->\n"
+            b"Previous dashboard\n"
+            b"<!-- END IMPLEMENTATION TRACKER -->\n\n"
+            b"Manual architecture documentation\n"
+        )
+
+    def test_readme_content_preservation(self):
+        """VT-001-08: Preserve all bytes outside markers."""
+
+        for newline in (b"\n", b"\r\n"):
+
+            with self.subTest(newline=newline):
+
+                original = self.valid_readme().replace(
+                    b"\n", newline
+                )
+
+                updated = tracker.replace_tracker_section(
+                    original,
+                    "New dashboard\n",
+                )
+
+                old_start, old_end = (
+                    tracker.locate_tracker_section(original)
+                )
+
+                new_start, new_end = (
+                    tracker.locate_tracker_section(updated)
+                )
+
+                self.assertEqual(
+                    original[:old_start],
+                    updated[:new_start],
+                )
+
+                self.assertEqual(
+                    original[old_end:],
+                    updated[new_end:],
+                )
+
+                self.assertIn(
+                    b"New dashboard",
+                    updated[new_start:new_end],
+                )
+
+                self.assertNotEqual(original, updated)
+
+    def test_unchanged_dashboard_is_idempotent(self):
+        """VT-001-07/08: Identical output does not rewrite."""
+
+        original = self.valid_readme()
+
+        first = tracker.replace_tracker_section(
+            original,
+            "New dashboard\n",
+        )
+
+        second = tracker.replace_tracker_section(
+            first,
+            "New dashboard\n",
+        )
+
+        self.assertEqual(first, second)
+
+    def test_invalid_readme_markers(self):
+        """VT-001-09: Reject invalid marker structures."""
+
+        begin = tracker.BEGIN_MARKER
+        end = tracker.END_MARKER
+
+        fixtures = {
+            "missing_both": b"# README\n",
+
+            "missing_begin":
+                b"# README\n" + end + b"\n",
+
+            "missing_end":
+                begin + b"\nDashboard\n",
+
+            "duplicate_begin":
+                begin + b"\n" + begin + b"\n" + end,
+
+            "duplicate_end":
+                begin + b"\n" + end + b"\n" + end,
+
+            "reversed":
+                end + b"\n" + begin + b"\n",
+
+            "malformed":
+                b"<!-- BEGIN IMPLEMENTATION TRACKER --\n"
+                + end + b"\n",
+        }
+
+        for name, original in fixtures.items():
+
+            with self.subTest(case=name):
+
+                with tempfile.TemporaryDirectory() as directory:
+
+                    readme = Path(directory) / "README.md"
+                    readme.write_bytes(original)
+
+                    with patch.object(
+                        tracker, "README_PATH", readme
+                    ), patch.object(
+                        tracker, "load_live_issue_states"
+                    ) as api:
+
+                        with self.assertRaises(
+                            tracker.PublicationError
+                        ):
+                            tracker.update_readme({})
+
+                        api.assert_not_called()
+
+                    self.assertEqual(
+                        readme.read_bytes(),
+                        original,
+                    )
+
+    def test_concurrent_readme_edit(self):
+        """VT-001-10: Preserve intervening human edits."""
+
+        with tempfile.TemporaryDirectory() as directory:
+
+            readme = Path(directory) / "README.md"
+
+            original = self.valid_readme()
+            readme.write_bytes(original)
+
+            generated = tracker.replace_tracker_section(
+                original,
+                "New dashboard\n",
+            )
+
+            # Simulate an intervening human edit.
+            human_edit = (
+                original + b"\nNew manual documentation\n"
+            )
+
+            readme.write_bytes(human_edit)
+
+            with self.assertRaises(
+                tracker.PublicationError
+            ):
+                tracker.write_readme_safely(
+                    readme,
+                    original,
+                    generated,
+                )
+
+            self.assertEqual(
+                readme.read_bytes(),
+                human_edit,
+            )
+
+    def test_successful_readme_write(self):
+        """VT-001-08: Publish valid generated content."""
+
+        with tempfile.TemporaryDirectory() as directory:
+
+            readme = Path(directory) / "README.md"
+
+            original = self.valid_readme()
+            readme.write_bytes(original)
+
+            updated = tracker.replace_tracker_section(
+                original,
+                "New dashboard\n",
+            )
+
+            changed = tracker.write_readme_safely(
+                readme,
+                original,
+                updated,
+            )
+
+            self.assertTrue(changed)
+            self.assertEqual(
+                readme.read_bytes(),
+                updated,
+            )
+
+            changed = tracker.write_readme_safely(
+                readme,
+                updated,
+                updated,
+            )
+
+            self.assertFalse(changed)
+
+
+class TestPublication(unittest.TestCase):
+
+    def valid_readme(self):
+        return (
+            b"# Deblois Tech\n\n"
+            b"Manual introduction\n\n"
+            b"<!-- BEGIN IMPLEMENTATION TRACKER -->\n"
+            b"Previous dashboard\n"
+            b"<!-- END IMPLEMENTATION TRACKER -->\n\n"
+            b"Manual architecture documentation\n"
+        )
+
+    def test_readme_content_preservation(self):
+        """VT-001-08: Preserve all bytes outside markers."""
+
+        for newline in (b"\n", b"\r\n"):
+
+            with self.subTest(newline=newline):
+
+                original = self.valid_readme().replace(
+                    b"\n", newline
+                )
+
+                updated = tracker.replace_tracker_section(
+                    original,
+                    "New dashboard\n",
+                )
+
+                old_start, old_end = (
+                    tracker.locate_tracker_section(original)
+                )
+
+                new_start, new_end = (
+                    tracker.locate_tracker_section(updated)
+                )
+
+                self.assertEqual(
+                    original[:old_start],
+                    updated[:new_start],
+                )
+
+                self.assertEqual(
+                    original[old_end:],
+                    updated[new_end:],
+                )
+
+                self.assertIn(
+                    b"New dashboard",
+                    updated[new_start:new_end],
+                )
+
+                self.assertNotEqual(original, updated)
+
+    def test_unchanged_dashboard_is_idempotent(self):
+        """VT-001-07/08: Identical output does not rewrite."""
+
+        original = self.valid_readme()
+
+        first = tracker.replace_tracker_section(
+            original,
+            "New dashboard\n",
+        )
+
+        second = tracker.replace_tracker_section(
+            first,
+            "New dashboard\n",
+        )
+
+        self.assertEqual(first, second)
+
+    def test_invalid_readme_markers(self):
+        """VT-001-09: Reject invalid marker structures."""
+
+        begin = tracker.BEGIN_MARKER
+        end = tracker.END_MARKER
+
+        fixtures = {
+            "missing_both": b"# README\n",
+
+            "missing_begin":
+                b"# README\n" + end + b"\n",
+
+            "missing_end":
+                begin + b"\nDashboard\n",
+
+            "duplicate_begin":
+                begin + b"\n" + begin + b"\n" + end,
+
+            "duplicate_end":
+                begin + b"\n" + end + b"\n" + end,
+
+            "reversed":
+                end + b"\n" + begin + b"\n",
+
+            "malformed":
+                b"<!-- BEGIN IMPLEMENTATION TRACKER --\n"
+                + end + b"\n",
+        }
+
+        for name, original in fixtures.items():
+
+            with self.subTest(case=name):
+
+                with tempfile.TemporaryDirectory() as directory:
+
+                    readme = Path(directory) / "README.md"
+                    readme.write_bytes(original)
+
+                    with patch.object(
+                        tracker, "README_PATH", readme
+                    ), patch.object(
+                        tracker, "load_live_issue_states"
+                    ) as api:
+
+                        with self.assertRaises(
+                            tracker.PublicationError
+                        ):
+                            tracker.update_readme({})
+
+                        api.assert_not_called()
+
+                    self.assertEqual(
+                        readme.read_bytes(),
+                        original,
+                    )
+
+    def test_concurrent_readme_edit(self):
+        """VT-001-10: Preserve intervening human edits."""
+
+        with tempfile.TemporaryDirectory() as directory:
+
+            readme = Path(directory) / "README.md"
+
+            original = self.valid_readme()
+            readme.write_bytes(original)
+
+            generated = tracker.replace_tracker_section(
+                original,
+                "New dashboard\n",
+            )
+
+            # Simulate an intervening human edit.
+            human_edit = (
+                original + b"\nNew manual documentation\n"
+            )
+
+            readme.write_bytes(human_edit)
+
+            with self.assertRaises(
+                tracker.PublicationError
+            ):
+                tracker.write_readme_safely(
+                    readme,
+                    original,
+                    generated,
+                )
+
+            self.assertEqual(
+                readme.read_bytes(),
+                human_edit,
+            )
+
+    def test_successful_readme_write(self):
+        """VT-001-08: Publish valid generated content."""
+
+        with tempfile.TemporaryDirectory() as directory:
+
+            readme = Path(directory) / "README.md"
+
+            original = self.valid_readme()
+            readme.write_bytes(original)
+
+            updated = tracker.replace_tracker_section(
+                original,
+                "New dashboard\n",
+            )
+
+            changed = tracker.write_readme_safely(
+                readme,
+                original,
+                updated,
+            )
+
+            self.assertTrue(changed)
+            self.assertEqual(
+                readme.read_bytes(),
+                updated,
+            )
+
+            changed = tracker.write_readme_safely(
+                readme,
+                updated,
+                updated,
+            )
+
+            self.assertFalse(changed)
+
 
 if __name__ == "__main__":
     unittest.main()
