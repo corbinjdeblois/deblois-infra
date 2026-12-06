@@ -9,7 +9,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 ## Implementation progress
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-06T20:56:40Z
+Last successful dashboard publication (UTC): 2026-12-06T21:13:21Z
 
 ## Implementation progress
 
@@ -45,7 +45,7 @@ flowchart TD
     n_G_10__WP_016["G-10/WP-016<br/>Ready"]:::ready
     n_HOST_PC_QUALIFIED["HOST-PC-QUALIFIED<br/>Blocked"]:::blocked
     n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Blocked"]:::blocked
-    n_WP_001["WP-001<br/>In progress"]:::active
+    n_WP_001["WP-001<br/>Ready"]:::ready
     n_WP_002["WP-002<br/>Ready"]:::ready
     n_WP_003["WP-003<br/>Blocked"]:::blocked
     n_WP_004["WP-004<br/>Blocked"]:::blocked
@@ -127,6 +127,7 @@ flowchart TD
 
 ### Ready to implement
 
+- [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) — Bootstrap implementation tracker
 - [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) — Hardware inventory and qualification
 
 ### Work-package status
@@ -135,7 +136,7 @@ flowchart TD
 
 | Work package | Name | State | Reason |
 | --- | --- | --- | --- |
-| [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | In progress | — |
+| [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | Ready | — |
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Ready | — |
 | [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Blocked | Prerequisite incomplete: WP-002; Prerequisite incomplete: G-01 |
 | [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Blocked | Prerequisite incomplete: WP-003; Prerequisite incomplete: G-02 |
