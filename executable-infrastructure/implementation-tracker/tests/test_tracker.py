@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from dataclasses import replace
+from datetime import datetime, timezone, timedelta
+from itertools import count
 
 import yaml
 
@@ -39,12 +41,21 @@ def open_states(graph):
     }
 
 
+TEST_CLOCK = count(1)
+
+
 def completed():
+    timestamp = (
+        datetime(2026, 1, 1, tzinfo=timezone.utc)
+        + timedelta(seconds=next(TEST_CLOCK))
+    )
+
     return IssueState(
         status="completed",
         evidence_valid=True,
+        approved_at=timestamp,
+        closed_at=timestamp,
     )
-
 
 class TestManifest(unittest.TestCase):
 
@@ -158,6 +169,78 @@ class TestReadiness(unittest.TestCase):
 
         self.assertEqual(results["C"].state, "Ready")
         self.assertEqual(results["D"].state, "Ready")
+
+    
+    def test_selected_host_evidence_freshness(self):
+        """VT-001-04: Only the selected host affects acceptance."""
+
+        graph = {
+            "PC": node("PC", kind="alternative"),
+
+            "SERVER": node("SERVER", kind="alternative"),
+
+            "G-01": node(
+                "G-01",
+                kind="gate",
+                requires_any=[["PC", "SERVER"]],
+                completion="manual_selection_and_evidence",
+            ),
+
+            "WP-003": node(
+                "WP-003",
+                requires_all=["G-01"],
+            ),
+        }
+
+        states = open_states(graph)
+
+        states["PC"] = completed()
+
+        states["G-01"] = replace(
+            completed(),
+            selected_host="PC",
+        )
+
+        initial = evaluate_graph(graph, states)
+
+        self.assertEqual(initial["G-01"].state, "Complete")
+        self.assertEqual(initial["WP-003"].state, "Ready")
+
+        # Qualifying an unused host must not invalidate G-01.
+        states["SERVER"] = completed()
+
+        unused_host = evaluate_graph(graph, states)
+
+        self.assertEqual(
+            unused_host["G-01"].state,
+            "Complete",
+        )
+
+        # Reaccepting the selected host invalidates G-01.
+        states["PC"] = completed()
+
+        changed_host = evaluate_graph(graph, states)
+
+        self.assertEqual(
+            changed_host["G-01"].state,
+            "Needs review",
+        )
+
+        self.assertEqual(
+            changed_host["WP-003"].state,
+            "Blocked",
+        )
+
+        # Fresh host selection approval restores readiness.
+        states["G-01"] = replace(
+            completed(),
+            selected_host="PC",
+        )
+
+        restored = evaluate_graph(graph, states)
+
+        self.assertEqual(restored["G-01"].state, "Complete")
+        self.assertEqual(restored["WP-003"].state, "Ready")
 
     def test_or_and_host_selection(self):
         graph = {
@@ -439,6 +522,63 @@ class TestReadiness(unittest.TestCase):
         )
 
 
+    def test_persistent_dependency_invalidation(self):
+        """VT-001-04: Reacceptance must not restore stale evidence."""
+
+        graph = {
+            "A": node("A"),
+            "B": node("B", requires_all=["A"]),
+            "C": node("C", requires_all=["B"]),
+            "D": node("D"),
+            
+        }
+
+        states = {
+            "A": completed(),
+            "B": completed(),
+            "C": IssueState(),
+            "D": completed(),
+        }
+
+        # Initial accepted configuration.
+        initial = evaluate_graph(graph, states)
+
+        self.assertEqual(initial["B"].state, "Complete")
+        self.assertEqual(initial["C"].state, "Ready")
+
+        # Reopen the prerequisite.
+        states["A"] = IssueState()
+
+        reopened = evaluate_graph(graph, states)
+
+        self.assertEqual(reopened["B"].state, "Needs review")
+        self.assertEqual(reopened["C"].state, "Blocked")
+
+        # Reaccept A without revalidating B.
+        states["A"] = completed()
+
+        restored = evaluate_graph(graph, states)
+
+        self.assertEqual(restored["B"].state, "Needs review")
+        self.assertEqual(restored["C"].state, "Blocked")
+
+        # Unrelated work must remain unaffected.
+        self.assertEqual(restored["D"], initial["D"])
+    
+            # Explicitly revalidate B with fresh evidence.
+        states["B"] = completed()
+
+        revalidated = evaluate_graph(graph, states)
+
+        self.assertEqual(
+            revalidated["B"].state,
+            "Complete",
+        )
+
+        self.assertEqual(
+            revalidated["C"].state,
+            "Ready",
+        )
     
 
 if __name__ == "__main__":

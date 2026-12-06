@@ -241,6 +241,8 @@ class IssueState:
     selected: bool = False
     deferred: bool = False
     selected_host: str | None = None
+    approved_at: datetime | None = None
+    closed_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -286,6 +288,86 @@ def active_nodes(graph, issue_states):
 
     return active
 
+
+def has_acceptance_timestamps(issue):
+    """Verify that acceptance timestamps are available."""
+
+    return all(
+        isinstance(value, datetime)
+        and value.utcoffset() is not None
+        for value in (issue.approved_at, issue.closed_at)
+    )
+
+
+def acceptance_time(issue):
+    """Return when approval and closure were both satisfied."""
+
+    return max(issue.approved_at, issue.closed_at)
+
+
+def evidence_freshness_blockers(
+    node, issue, issue_states, evaluate
+):
+    """Detect acceptance evidence older than prerequisites."""
+
+    if not has_acceptance_timestamps(issue):
+        return ["Missing or invalid acceptance timestamps"]
+
+    blockers = []
+
+    def fresh(dependency):
+        return (
+            evaluate(dependency).state == "Complete"
+            and acceptance_time(issue_states[dependency])
+            < issue.approved_at
+        )
+
+    # All mandatory prerequisites must predate approval.
+    for dependency in node["requires_all"]:
+
+        if evaluate(dependency).state == "Complete":
+
+            if not fresh(dependency):
+                blockers.append(
+                    f"Stale evidence: {dependency} "
+                    "accepted after or at approval time"
+                )
+
+    # Host selection depends on the selected alternative only.
+    if node.get("completion") == "manual_selection_and_evidence":
+
+        selected = issue.selected_host
+
+        if selected in issue_states:
+
+            if evaluate(selected).state == "Complete":
+
+                if not fresh(selected):
+                    blockers.append(
+                        f"Stale evidence: selected host {selected} "
+                        "requires revalidation"
+                    )
+
+    else:
+
+        for group in node["requires_any"]:
+
+            qualified = [
+                dependency
+                for dependency in group
+                if evaluate(dependency).state == "Complete"
+            ]
+
+            if qualified and not any(
+                fresh(dependency)
+                for dependency in qualified
+            ):
+                blockers.append(
+                    "Stale alternative evidence: "
+                    + " OR ".join(group)
+                )
+
+    return blockers
 
 def evaluate_graph(graph, issue_states):
     """Evaluate current readiness without contacting GitHub."""
@@ -386,6 +468,16 @@ def evaluate_graph(graph, issue_states):
 
                 elif evaluate(selected).state != "Complete":
                     blockers.append("Selected host is not qualified")
+
+            if issue.evidence_valid:
+                blockers.extend(
+                    evidence_freshness_blockers(
+                        node,
+                        issue,
+                        issue_states,
+                        evaluate,
+                    )
+                )
 
             if blockers:
                 return result("Needs review", blockers)
@@ -1092,6 +1184,19 @@ def sync_dependencies(graph, target, apply=False):
     print(f"Created: {created}")
     print(f"Existing: {existing_count}")
 
+def parse_github_time(value):
+    """Parse a GitHub UTC timestamp."""
+
+    try:
+        return datetime.strptime(
+            value,
+            "%Y-%m-%dT%H:%M:%SZ",
+        ).replace(tzinfo=timezone.utc)
+
+    except (TypeError, ValueError) as error:
+        raise GitHubError(
+            "Missing or invalid GitHub timestamp"
+        ) from error
 
 def get_owner_approval(issue_number):
     """Retrieve the latest trusted owner approval."""
@@ -1175,9 +1280,17 @@ def get_owner_approval(issue_number):
 
         selected_host = hosts[0] if hosts else None
 
-        return True, selected_host
+        # Approval records must not be silently edited.
+        if comment.get("updated_at") != comment["created_at"]:
+            return False, None, None
 
-    return False, None
+        return (
+            True,
+            selected_host,
+            parse_github_time(comment["created_at"]),
+        )
+
+    return False, None, None
 
 
 def load_live_issue_states(graph, include_mapping=False):
@@ -1212,6 +1325,10 @@ def load_live_issue_states(graph, include_mapping=False):
 
         evidence_valid = False
         selected_host = None
+        evidence_valid = False
+        selected_host = None
+        approved_at = None
+        closed_at = None
 
         if issue["state"] == "open":
             status = "open"
@@ -1223,8 +1340,12 @@ def load_live_issue_states(graph, include_mapping=False):
             if reason == "completed":
                 status = "completed"
 
-                evidence_valid, selected_host = (
+                evidence_valid, selected_host, approved_at = (
                     get_owner_approval(number)
+                )
+
+                closed_at = parse_github_time(
+                    issue.get("closed_at")
                 )
 
             elif reason == "not_planned":
@@ -1247,6 +1368,8 @@ def load_live_issue_states(graph, include_mapping=False):
             selected="tracker:selected" in labels,
             deferred="tracker:deferred" in labels,
             selected_host=selected_host,
+            approved_at=approved_at,
+            closed_at=closed_at,
         )
 
     if include_mapping:
