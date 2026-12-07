@@ -21,3 +21,13 @@ The Acer installation was retained. All six legacy guest destruction tasks succe
 | Access tests | Existing authenticated management session verified from the admin workstation. The current LAN bridge is active and the Proxmox firewall reported disabled. Fresh local authentication and permitted/denied tests after isolation remain open. |
 
 **VT-004 remains open.** The host and guest baseline is recorded. Owner acceptance follows the remaining checks.
+
+## WP-004 staging management access test — December 7, 2026
+
+The host enforces an IPv4 source and ingress-interface allowlist for SSH, the SPICE proxy and the web UI (TCP 22, 3128 and 8006). Loopback is permitted. Other inbound network sources, including IPv6, are rejected for these ports. The admin workstation still uses the existing LAN bridge. This is a host access restriction on a shared LAN. A dedicated management subnet/VLAN has not been deployed.
+
+| Test | Observed result |
+| --- | --- |
+| Independent staging source | A temporary Linux network namespace with its own IP stack and virtual Ethernet link reached the actual host management address on all three ports before enforcement. After enforcement all three TCP connections failed and the reject counter incremented three times. Repeated successfully after loading the service rules. Removed the test namespace. |
+| Admin workstation | A newly opened Proxmox web tab loaded live node and VM 501 data with the existing authenticated session. The source allow counter increased. Credential re-entry and positive SSH/SPICE client tests were not performed. |
+| Persistence and recovery | The dedicated nftables table is managed by the active, enabled systemd unit `wp004-staging.service`. Unit verification passed. Timed rollback was armed before enforcement and cancelled after access verification. Boot persistence awaits the next reboot. To recover from a changed workstation address, use the physical console to correct the source in `/etc/wp004-staging/management.nft`, check it with `nft -c -f`, then reload the unit. |
