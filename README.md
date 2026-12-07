@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-07T02:23:32Z
+Last successful dashboard publication (UTC): 2026-12-07T02:44:33Z
 
 ## Implementation progress
 
@@ -45,7 +45,7 @@ flowchart TD
     n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Deferred"]:::deferred
     n_WP_001["WP-001<br/>Complete"]:::complete
     n_WP_002["WP-002<br/>Complete"]:::complete
-    n_WP_003["WP-003<br/>Ready"]:::ready
+    n_WP_003["WP-003<br/>In progress"]:::active
     n_WP_004["WP-004<br/>Blocked"]:::blocked
     n_WP_005["WP-005<br/>Blocked"]:::blocked
     n_WP_006["WP-006<br/>Blocked"]:::blocked
@@ -125,7 +125,7 @@ flowchart TD
 
 ### Ready to implement
 
-- [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) — Primary host preparation
+No work packages currently ready.
 
 ### Work-package status
 
@@ -135,7 +135,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | Complete | — |
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
-| [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Ready | — |
+| [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | In progress | — |
 | [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Blocked | Prerequisite incomplete: WP-003; Prerequisite incomplete: G-02 |
 | [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: G-02 |
 | [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
