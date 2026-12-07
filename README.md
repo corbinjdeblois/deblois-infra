@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-07T02:22:35Z
+Last successful dashboard publication (UTC): 2026-12-07T02:23:32Z
 
 ## Implementation progress
 
@@ -28,7 +28,7 @@ Solid arrows represent mandatory prerequisites. Dotted arrows entering OR groups
 ```mermaid
 flowchart TD
     n_G_00["G-00<br/>Complete"]:::complete
-    n_G_01["G-01<br/>Ready"]:::ready
+    n_G_01["G-01<br/>Complete"]:::complete
     n_G_02["G-02<br/>Ready"]:::ready
     n_G_03["G-03<br/>Ready"]:::ready
     n_G_04["G-04<br/>Ready"]:::ready
@@ -42,10 +42,10 @@ flowchart TD
     n_G_09__WP_015["G-09/WP-015<br/>Ready"]:::ready
     n_G_10__WP_016["G-10/WP-016<br/>Ready"]:::ready
     n_HOST_PC_QUALIFIED["HOST-PC-QUALIFIED<br/>Complete"]:::complete
-    n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Ready"]:::ready
+    n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Deferred"]:::deferred
     n_WP_001["WP-001<br/>Complete"]:::complete
     n_WP_002["WP-002<br/>Complete"]:::complete
-    n_WP_003["WP-003<br/>Blocked"]:::blocked
+    n_WP_003["WP-003<br/>Ready"]:::ready
     n_WP_004["WP-004<br/>Blocked"]:::blocked
     n_WP_005["WP-005<br/>Blocked"]:::blocked
     n_WP_006["WP-006<br/>Blocked"]:::blocked
@@ -125,7 +125,7 @@ flowchart TD
 
 ### Ready to implement
 
-No work packages currently ready.
+- [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) — Primary host preparation
 
 ### Work-package status
 
@@ -135,7 +135,7 @@ No work packages currently ready.
 | --- | --- | --- | --- |
 | [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | Complete | — |
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
-| [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Blocked | Prerequisite incomplete: G-01 |
+| [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Ready | — |
 | [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Blocked | Prerequisite incomplete: WP-003; Prerequisite incomplete: G-02 |
 | [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: G-02 |
 | [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
