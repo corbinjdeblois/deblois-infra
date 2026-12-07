@@ -1,15 +1,36 @@
 # Hardware Inventory
 
-**Last reviewed:** Not yet populated
+**Last reviewed:** 2026-12-06
+**Scope:** WP-002 initial standalone host qualification. Actual equipment and observations are distinguished from design targets. See [VT-002](../operations/verification/WP-002-hardware.md).
 
 | Asset ID | Role | Vendor / model | CPU | RAM (GiB) | Storage / controller | NIC capabilities | Status | Qualification evidence / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HW-001 | Initial virtualization host | Acer Nitro N50-600 | Intel Core i7-8700; 6 cores / 12 threads | 16 installed; ~15 usable | 2 TB SATA HDD; no SSD detected | One Realtek RTL8111/8168-family wired GbE; Intel wireless | Qualified | Existing Proxmox/KVM functional; selected for conditional preparation and disposable staging, not operational baseline acceptance. |
+| HW-002 | Existing host disk / future bulk media candidate | Toshiba DT01ACA200 | — | — | 2 TB SATA HDD | — | Active | SMART passed, short self-test completed without error; currently contains host and VM storage. Preserve data; extended test before operational reuse. |
+| HW-003 | Managed switch candidate | Cisco Catalyst 2960 SI PoE-24 (exact PID TBD) | — | — | — | 24 copper ports; two dual-purpose uplinks; PoE; likely Fast Ethernet access / Gigabit uplinks, confirm PID | Candidate | Owner reports functional. Suitable for staging if qualified; production throughput and supported management TBD. |
+| HW-004 | Managed fiber switch candidate | Cisco Catalyst 3850 12S (exact PID/license TBD) | — | — | — | 12 SFP ports; optional network module slot blank | Candidate | Owner reports functional. Optics, speeds, features and safe management TBD; no production assignment. |
+| HW-005 | ISP optical termination | Nokia ONT (model TBD) | — | — | — | Fiber input / Ethernet handoff observed | Active | Existing site equipment; exact ISP handoff requirements TBD. |
+| HW-006 | Existing household gateway / fallback candidate | FibreOP-branded router (model TBD) | — | — | — | Ethernet WAN, four LAN ports, dual-band Wi-Fi indicated | Active | Existing site equipment; fallback and ISP compatibility not tested. Requalify after relocation. |
 
 ## Qualification records
 
 | Asset ID | Check | Expected | Actual finding | Result | Date / evidence |
-| --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- |
+| HW-001 | Architecture and virtualization | x86-64, hardware virtualization and functioning KVM | i7-8700, VT-x, /dev/kvm present, kvm and kvm_intel loaded; existing VM running | Pass | 2026-12-06; lscpu, ls, lsmod, qm list |
+| HW-001 | Memory | Measured capacity and expansion constraints | 2 × 8 GiB Kingston ACR26D4U9S8ME-8 DDR4-2666; two empty slots; SMBIOS reports maximum 64 GB; free -h reports 15 GiB total, 3.8 GiB used, 11 GiB available, 8 GiB unused swap | Pass for candidate | 2026-12-06; dmidecode, free |
+| HW-001 | Expansion | Identify candidate SSD/NIC upgrade paths | Firmware reports PCIe x16 in use, PCIe x1 available, M.2 2280 and 2230 in use; no internal SSD detected. Physical clearance, actual M.2 occupancy/protocol and RAM compatibility unverified | Conditional | 2026-12-06; dmidecode, lsblk |
+| HW-001 | Wired network | Working Ethernet | nic0, r8169, 1000 Mbps full duplex, link up, autonegotiation enabled; only one wired physical controller detected | Pass for candidate; G-05 open | 2026-12-06; lspci, lsusb, ethtool, interface list |
+| HW-001 | Power / cooling | No known stability issue; actual limits documented | Owner-reported stable; no measured power draw, thermal stress test or UPS qualification | Owner observation; measurements deferred | 2026-12-06 |
+| HW-001 | Current storage | Identify active pools | local directory 93.9 GiB, 7.94% used; local-lvm thin pool ~1.67 TiB, 2.48% used | Pass for inventory | 2026-12-06; pvesm status |
+| HW-002 | Disk health | No obvious SMART degradation; non-destructive diagnostic | SMART PASSED; reallocated/pending/offline uncorrectable/CRC/spin retry counts zero; 37 °C; 9,024 power-on hours; short offline self-test completed without error (00% remaining) | Pass, preliminary | 2026-12-06; smartctl -H -A, -t short, -l selftest |
+| HW-003 / HW-004 | Switch identification and condition | Identify available equipment and limitations | Front markings inspected; both owner-reported functional; exact PIDs, software, power, supported features and safe management not tested | Candidate; G-04 open | 2026-12-06; photographs and owner confirmation |
+| HW-005 / HW-006 | ISP equipment | Identify current handoff and fallback candidate | Separate ONT and Ethernet WAN router observed; no configuration or failover tests | Candidate for fallback; G-07 open | 2026-12-06; photographs |
 
-Use status Candidate / Qualified / Active / Spare / Retired. Include disk health and power observations where relevant; keep serials, service tags, purchase identifiers and personal data outside public Git. Link detailed system records. 
+## Deferred equipment and acquisition decisions
 
-Publication review: omit credentials, sensitive identifiers, WAN endpoints, personal device details, unredacted logs, backups and unresolved exploitable weaknesses. Keep restricted material in protected storage. Mark unknowns as TBD, not verified.
+- Owner selects only the Acer for now. Older laptops are excluded from current implementation; replacement server anticipated in roughly two weeks but not acquired or qualified. Reassess compute on arrival and decide between migration, clustering and independent hosts; no fixed outcome or purchase assumed.
+- Defer Acer-specific RAM, SSD and NIC purchases until replacement-host availability is clearer. No internal SSD detected; independent backup medium and additional wired NIC not established as available. Dedicated VLAN-capable AP absent. UPS not qualified; optional resilience scope.
+- Reuse existing Cisco equipment if suitable; a fanless managed Gigabit copper switch is a potential later improvement, not an approved purchase. Exact switch and AP compatibility, power and port mapping are deferred to relevant gates.
+- Windows Server entitlement possibly available but unverified; VMware not selected. No production Windows or alternative hypervisor deployment is authorized by this record.
+
+Use status Candidate / Qualified / Active / Spare / Retired. Qualification here is limited to candidate eligibility, not operational service acceptance. Publication review: sanitized model, capability and health summaries only; no serials, corporate asset labels, purchase identifiers, credentials, WAN endpoints, raw logs or personal device identifiers. Unknowns remain TBD. 
