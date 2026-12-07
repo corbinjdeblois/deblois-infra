@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-07T19:12:22Z
+Last successful dashboard publication (UTC): 2026-12-07T19:14:55Z
 
 ## Implementation progress
 
@@ -19,7 +19,7 @@ Generated from GitHub issue states and the reviewed dependency manifest.
 | --- | ---: | ---: | ---: |
 | Initial baseline | 3 | 17 | 18% |
 | Required later maturity | 0 | 9 | 0% |
-| Selected enhancements | 0 | 0 | N/A |
+| Selected enhancements | 0 | 1 | 0% |
 
 ### Baseline dependency graph
 
@@ -46,7 +46,7 @@ flowchart TD
     n_WP_001["WP-001<br/>Complete"]:::complete
     n_WP_002["WP-002<br/>Complete"]:::complete
     n_WP_003["WP-003<br/>Complete"]:::complete
-    n_WP_004["WP-004<br/>Ready"]:::ready
+    n_WP_004["WP-004<br/>In progress"]:::active
     n_WP_005["WP-005<br/>Blocked"]:::blocked
     n_WP_006["WP-006<br/>Blocked"]:::blocked
     n_WP_007["WP-007<br/>Blocked"]:::blocked
@@ -124,7 +124,7 @@ flowchart TD
 
 ### Ready to implement
 
-- [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) — Proxmox foundation
+No work packages currently ready.
 
 ### Work-package status
 
@@ -135,7 +135,7 @@ flowchart TD
 | [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | Complete | — |
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
 | [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Complete | — |
-| [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Ready | — |
+| [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | In progress | — |
 | [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: G-02 |
 | [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
 | [WP-007](https://github.com/corbinjdeblois/deblois-infra/issues/49) | Physical network preparation | Blocked | Prerequisite incomplete: G-04 |
@@ -169,7 +169,7 @@ flowchart TD
 | Work package | Name | State | Reason |
 | --- | --- | --- | --- |
 | [WP-025](https://github.com/corbinjdeblois/deblois-infra/issues/67) | Additional host deployment | Deferred | Scope not selected |
-| [WP-026](https://github.com/corbinjdeblois/deblois-infra/issues/68) | Primary server migration | Deferred | Scope not selected |
+| [WP-026](https://github.com/corbinjdeblois/deblois-infra/issues/68) | Primary server migration | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: WP-006; Prerequisite incomplete: G-16 |
 | [WP-029](https://github.com/corbinjdeblois/deblois-infra/issues/71) | Dedicated administrative VM | Deferred | Scope not selected |
 | [WP-030](https://github.com/corbinjdeblois/deblois-infra/issues/72) | Dedicated physical backup server | Deferred | Scope not selected |
 | [WP-031](https://github.com/corbinjdeblois/deblois-infra/issues/73) | Internal applications and directory integration | Deferred | Scope not selected |
