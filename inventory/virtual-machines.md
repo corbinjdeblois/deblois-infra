@@ -12,7 +12,7 @@
 
 ### HDD staging evidence
 
-The Debian nocloud disk image passed its published SHA-512 checksum before import into local-lvm. The guest booted from scsi0 and displayed Debian’s interactive first-boot setup on its serial console. No virtual NIC was configured. Before provisioning, the host reported 11,902 MiB available memory and 2.43% local-lvm usage. These are host preflight readings. Guest login and post-boot resource measurements remain unverified. This exercise uses the [G-02 disposable staging allowance](../engineering/06-delivery-implementation-plan.md#L638). Operational WP-004 acceptance remains pending.
+The Debian nocloud disk image passed its published SHA-512 checksum before import into local-lvm. The guest booted from scsi0 and displayed Debian’s interactive first-boot setup on its serial console. No virtual NIC was configured. Before provisioning, the host reported 11,902 MiB available memory and 2.43% local-lvm usage. These are host preflight readings. On December 7, the VM was manually started for a second observation. At 19 seconds of uptime Proxmox reported 314 MiB of memory and 46.38% of its single vCPU. The local-lvm pool was 2.49% used. This is a startup sample. Guest login and steady-state workload capacity remain unverified. This exercise uses the [G-02 disposable staging allowance](../engineering/06-delivery-implementation-plan.md#L638). Operational WP-004 acceptance remains pending.
 
 ## Existing containers
 
