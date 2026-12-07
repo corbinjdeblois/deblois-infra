@@ -1,11 +1,11 @@
 # Service Inventory
 
-**Last reviewed:** 2026-12-06
+**Last reviewed:** 2026-12-07
 **Scope:** Observed current services and existing subscriptions; target services are not represented as operational.
 
 | Service ID | Service / purpose | Host or VM ID | Environment | Access classification | Depends on service IDs | Criticality | Backup / monitoring status | Lifecycle status | System record |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SVC-001 | Proxmox VE virtualization | HW-001 | Shared / existing | TBD | HW-001 / local storage | Infrastructure | Unverified | Active | VE 9.1.1, kernel 6.17.2-1-pve; [VT-002](../operations/verification/WP-002-hardware.md) |
+| SVC-001 | Proxmox VE virtualization | HW-001 | Shared / existing | TBD | HW-001 / local storage | Infrastructure | Unverified | Active | VE 9.3.1, running kernel 6.17.2-1-pve. [WP-004 verification](../operations/verification/acer-hdd-foundation.md) |
 | SVC-002 | Existing household internet gateway | HW-005 / HW-006 | Residential | TBD | ISP service | Household critical | Unverified | Active | Current site only; fallback qualification outstanding |
 | SVC-003 | Microsoft 365 Business Basic (no Teams) / Entra ID Free | Cloud | CORE | cloud-managed | Internet / provider | Business | Unverified | Active | Existing subscription per design baseline; entitlement/settings not reinspected |
 
