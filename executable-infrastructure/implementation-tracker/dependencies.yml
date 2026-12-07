@@ -30,7 +30,7 @@ gates:
     completion: manual_selection_and_evidence
 
   - id: G-02
-    name: System/VM SSD qualified
+    name: Selected system/VM storage qualified
 
   - id: G-03
     name: Independent backup medium
@@ -123,7 +123,7 @@ work_packages:
 
   - {id: WP-003, name: "Primary host preparation", scope: B, milestone: M1, requires_all: [WP-002, G-01]}
 
-  - {id: WP-004, name: "Proxmox foundation", scope: B, milestone: M1, requires_all: [WP-003, G-02]}
+  - {id: WP-004, name: "Proxmox foundation", scope: B, milestone: M1, requires_all: [WP-003]}
 
   - {id: WP-005, name: "Persistent storage", scope: B, milestone: M1, requires_all: [WP-004, G-02]}
 

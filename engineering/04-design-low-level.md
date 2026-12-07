@@ -47,7 +47,7 @@ Photo management (Immich) is excluded from current scope. Intune, Kubernetes, ad
 | Primary compute | Dedicated former desktop; Intel Core i7-8700, 6 cores / 12 threads | Identified |
 | Memory | 16 GiB installed, approximately 15.5 GiB visible to Proxmox | Confirm at build |
 | Bulk storage | Existing 2 TB HDD; reported SMART pass | Recheck disk health |
-| System/VM storage | 1 TB SSD proposed | Not acquired / verified |
+| System/VM storage | Existing 2 TB SATA HDD; optional SSD tier | Acer foundation selected; operational reuse subject to G-02 |
 | Ethernet | `nic0` active, `nic1` inactive in prior screenshot; wireless interface unused | Physical ports, drivers and speeds unverified |
 | Switching | Existing Cisco managed L2 and L3-capable switches | Models, port speeds, power and feature set TBD |
 | ISP gateway | Existing ISP equipment | Handoff, bridge/passthrough, public addressing and IPv6 TBD |
@@ -56,7 +56,7 @@ Photo management (Immich) is excluded from current scope. Intune, Kubernetes, ad
 | Additional compute | Older laptops available for potential reuse; possible 64 GiB server with small SSD | Optional, not assumed |
 | Cloud | Microsoft 365 Business Basic (no Teams), Entra ID Free, existing custom domain | Existing subscription; tenant settings not inspected |
 
-No new hardware, public address, cluster, HA or subscription is assumed to exist. Qualify the SSD, NICs, switch, AP, backup capacity, and supported operating systems before relying on them. The primary computer is dedicated to bare-metal Proxmox; it is not also a normal workstation.
+No new hardware, public address, cluster, HA or subscription is assumed to exist. Qualify the selected system disk, NICs, switch, AP, backup capacity, and supported operating systems before relying on them. The primary computer is dedicated to bare-metal Proxmox; it is not also a normal workstation.
 
 ### 2.2 Physical connectivity
 
@@ -70,7 +70,7 @@ flowchart TD
         fw --- lb["VLAN-aware LAN bridge"]
         lb --- lan["Dedicated physical LAN NIC"]
         lb --- guests["VMs in assigned VLANs"]
-        hostdisk["SSD + bulk HDD"] --- guests
+        hostdisk["Qualified system/VM disk"] --- guests
     end
     lan ---|"802.1Q trunk"| sw["Managed L2 switch"]
     sw --- pc["Wired clients"]
@@ -186,16 +186,19 @@ Use short-lived snapshots before appropriate significant changes, normally 24–
 
 ```mermaid
 flowchart TD
-    ssd["Proposed 1 TB SSD"] --> root["Proxmox root - ext4"]
+    ssd["Acer HDD or qualified server system disk"] --> root["Proxmox root - ext4"]
     ssd --> thin["LVM-thin pool"]
     thin --> os["VM OS and service disks"]
     os --> state["AD database, media metadata and configs"]
-    hdd["Existing 2 TB HDD - ext4"] --> bulk["bulk-local directory storage"]
+    thin --> disk
+    hdd["Optional separate bulk HDD"] --> bulk["bulk-local directory storage"]
     bulk --> disk["Separate raw virtual disk"]
     disk --> mount["media-01: /srv/media"]
     mount --> jelly["Jellyfin: /media read-only"]
     os -.-> backup["Independent backup drive"]
 ```
+
+The Acer retains its existing EFI, root and LVM-thin layout. Guest OS and bulk-media virtual disks may share the HDD. Separate media by virtual disk and backup policy. Retain space for all existing volumes and growth. Qualify independent backup storage before protected use. The following sizing example applies only to a future tiered configuration.
 
 | Storage layer | Technology / proposed allocation | Use |
 | --- | --- | --- |
@@ -206,11 +209,11 @@ flowchart TD
 | Bulk HDD | ext4, separate Proxmox directory storage `bulk-local` | Replaceable media disk |
 | Backup target | Separate external HDD, capacity/filesystem TBD | Protected recovery copies |
 
-A decimal 1 TB SSD is approximately 931 GiB; final partitioning must allow for boot partitions, LVM metadata, actual disk size and installer constraints. The 800 GiB target is provisional. Do not assume RAID, ZFS or distributed storage. SSD acquisition and independent backup storage are prerequisites to the intended baseline. Validate SMART and storage performance before operational use.
+A decimal 1 TB SSD is approximately 931 GiB; final partitioning must allow for boot partitions, LVM metadata, actual disk size and installer constraints. The 800 GiB target is provisional. Do not assume RAID, ZFS or distributed storage. G-02 qualifies the selected disk for persistent storage. G-03 qualifies independent recovery storage. Validate SMART and storage performance before operational use.
 
 Use thin provisioning for guest disks but avoid intentional oversubscription initially. Track both data and metadata utilization in the thin pool. Proposed investigation/action/critical thresholds: 70% / 80% / 90%. Maintain safe reserve for snapshot and write growth.
 
-The media VM has a separate raw virtual disk on bulk storage, formatted ext4 in the guest. Mount at `/srv/media`; Jellyfin reads the library through `/media` with read-only container access. Keep config, database, metadata and appropriate cache on the SSD. Size the media disk from actual available capacity and keep filesystem headroom; exclude replaceable media disk from VM backup while protecting all required config. Application start must fail safely or report unhealthy when the media mount is absent; do not scan an empty fallback directory or write media onto the OS filesystem. A future NAS may supply a controlled NFS/SMB mount without changing the container-facing media path.
+The media VM has a separate raw virtual disk on bulk storage, formatted ext4 in the guest. Mount at `/srv/media`; Jellyfin reads the library through `/media` with read-only container access. Keep config, database, metadata and appropriate cache on a protected VM disk; prefer SSD on a suitably equipped server. Size the media disk from actual available capacity and keep filesystem headroom; exclude replaceable media disk from VM backup while protecting all required config. Application start must fail safely or report unhealthy when the media mount is absent; do not scan an empty fallback directory or write media onto the OS filesystem. A future NAS may supply a controlled NFS/SMB mount without changing the container-facing media path.
 
 ## 5. Network architecture
 
@@ -710,7 +713,7 @@ Inventory files are living tables, not templates to copy per asset. Use colocate
 
 | Failure or dependency | Expected impact | Design mitigation / limitation |
 | --- | --- | --- |
-| Primary host or SSD failure | All local VMs on host, home routing and VPN may stop | Independent backups, local console; manual ISP fallback restores household internet only after validation; spare compute not guaranteed |
+| Primary host or system disk failure | All local VMs on host, home routing and VPN may stop | Independent backups, local console; manual ISP fallback restores household internet only after validation; spare compute not guaranteed |
 | OPNsense failure | Routed access, household internet, DHCP/DNS and remote access | Same-VLAN break-glass, protected config, independent ISP-router continuity path |
 | Managed switch / AP failure | Wired/wireless connectivity affected | Physical console; no redundant switch/AP initially |
 | DC failure | Local AD, domain DNS, Group Policy and sync operations | AD-aware backup; non-domain clients use OPNsense; cloud PHS continues independently |
@@ -785,7 +788,7 @@ The following register consolidates the discussion decisions. Some early decisio
 | DD-001 | Dedicated bare-metal primary Proxmox host. |
 | DD-002 | One permanent operational AD domain. |
 | DD-003 | Hybrid VM and container workload model. |
-| DD-004 | SSD for system/VM state; HDD for bulk media. |
+| DD-004 | Acer HDD for initial system/VM state and separate media volume. Tier on replacement hardware when qualified. |
 | DD-005 | Thin VM storage without deliberate initial storage oversubscription. |
 | DD-006 | Controlled CPU allocation; measure contention. |
 | DD-007 | No intentional RAM overcommit; host reserve and headroom. |
@@ -913,7 +916,7 @@ Design discussions are complete for the selected scope. This document is not aut
 
 | Gate | Required resolution before affected capability is relied upon |
 | --- | --- |
-| Hardware | Verify physical NIC mapping, switches/AP features, power, SSD and external backup availability; qualify optional 64 GiB server only if acquired. |
+| Hardware | Verify physical NIC mapping, switches/AP features, power, selected disk health and external backup availability; qualify optional 64 GiB server only if acquired. |
 | Capacity | Validate supported guest minima, actual usable RAM/CPU/storage, workload concurrency and media transcoding. No unsupported undersizing. |
 | ISP | Confirm handoff, bridge mode/double NAT, public IPv4 or approved alternative, IPv6 policy, upload bandwidth and ISP terms. |
 | Windows | Select supported server/client versions, valid production licences and required CALs. |
@@ -942,6 +945,8 @@ Parent inputs: `01-definition-charter.md` v0.4, `02-definition-requirements.md` 
 - [Terraform state](https://developer.hashicorp.com/terraform/language/state), [backend locking](https://developer.hashicorp.com/terraform/language/state/backends), and [HCP Terraform workspace state](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/state) — protected state architecture and local execution.
 
 ---
+
+**Decision update, December 7, 2026.** The owner selected the Acer HDD as the initial build platform. Workload performance, recovery readiness and single-disk failure exposure remain acceptance considerations. See Document 06 §6 for the transition to the replacement server.
 
 **Revision history**
 

@@ -63,7 +63,7 @@ flowchart TD
     server --> either
     either --> select["Select one host"] --> prep["WP-003 Prepare host"]
     prep --> pve["WP-004 Proxmox"]
-    ssd["G-02 Qualified SSD"] --> pve
+    ssd["G-02 Qualified system disk"] --> storage
     pve --> storage["WP-005 Storage"] --> backup["WP-006 Backup"]
     disk["G-03 Independent backup"] --> backup
     inventory --> switch["WP-007 Switch and wiring"]
@@ -111,7 +111,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 | WP-001 | B | Bootstrap implementation tracker | G-00 |
 | WP-002 | B | Hardware inventory and qualification | G-00 |
 | WP-003 | B | Primary host preparation | WP-002, G-01 |
-| WP-004 | B | Proxmox foundation | WP-003, G-02 |
+| WP-004 | B | Proxmox foundation | WP-003 |
 | WP-005 | B | Persistent storage | WP-004, G-02 |
 | WP-006 | B | Independent backup and recovery | WP-005, G-03 |
 | WP-007 | B | Physical network preparation | WP-002, G-04 |
@@ -190,7 +190,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 
 #### WP-004 — Proxmox foundation
 
-**Dependencies:** WP-003, G-02.  
+**Dependencies:** WP-003.  
 **Traceability:** FR-001, FR-004, NFR-002, NFR-004, NFR-012; R-002, R-018.
 
 - [ ] Inspect and retain or reinstall supported Proxmox as appropriate.
@@ -206,10 +206,10 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 **Dependencies:** WP-004, G-02.  
 **Traceability:** FR-012, NFR-012; R-009, R-013.
 
-- [ ] Validate SSD and HDD health.
+- [ ] Validate the selected disk and any additional media disk.
 - [ ] Configure intended ext4 and LVM-thin layout.
 - [ ] Set capacity thresholds.
-- [ ] Prepare separate bulk-media storage.
+- [ ] Prepare a separate bulk-media volume within verified physical capacity.
 - [ ] Document disk identities and mount behaviour.
 
 **Completion evidence:** Storage roles, data/metadata thresholds and sample guest persistence verified.
@@ -635,7 +635,7 @@ A gate may be implemented as a small GitHub issue, or as a scoped prerequisite i
 | --- | --- | --- |
 | G-00 | Ready-to-build review | Approve Documents 01–07, initial scope, risk decisions and test plan; does not require future hardware. |
 | G-01 | Select qualified primary host (OR) | Existing PC qualified OR replacement server qualified; select exactly one active host. Optional server acquisition is not a blocker. |
-| G-02 | System/VM SSD qualified | Intended baseline SSD available and healthy; existing supported SSD acceptable. HDD-only disposable staging is allowed, not operational baseline unless formally revised. |
+| G-02 | Selected system/VM storage qualified | Record the selected HDD or SSD, health, root and thin-pool data/metadata headroom, and a successful guest boot. For the reused Acer HDD, verify the extended SMART result before operational reuse. Admit each workload against measured performance and require independent recovery before protected use. |
 | G-03 | Independent backup medium | Separate healthy appropriately sized recovery storage, access and credentials available. |
 | G-04 | Managed switch | Existing or acquired switch supports required VLANs, ports and safe management. |
 | G-05 | WAN/LAN interfaces | Two supported wired NICs qualified and mapped; staging uplink isolated. |
@@ -678,9 +678,11 @@ flowchart TD
 
 The 16 GiB PC remains a viable *conditional* start, not a promise of simultaneous full inventory. The LLD's 4 GiB firewall + 4 GiB AD + 4 GiB media + 2 GiB host allowance totals 14 GiB nominal, before any extra workload. Approximately 15.5 GiB was reported usable. Qualify actual overhead and workload headroom; defer extra VMs, use another qualified node, or upgrade based on measurements. Do not undersize below supported minima. A possible larger server is unconfirmed; inspect RAM, CPU, controller/disk compatibility, drive count and power before selection. Do not assume all HDDs can safely be wiped or transplanted. Preserve any important existing data before modifying partitions or moving disks.
 
-If the intended SSD is missing, inspect the existing Proxmox and practise with disposable guests on safe available storage, without relying on them as the permanent baseline. This is optional preparatory learning, not closure of WP-004/005. Any permanent alternate storage design requires recorded design change and verification. Independent backup storage is mandatory before reliance on protected operational services, not a barrier to learning in disposable environments. Windows licensing, AP availability, public connectivity and other gates block only the affected scope.
+The owner selected the Acer HDD on December 7, 2026. Proceed with WP-004 on the existing installation after WP-003. G-02 controls persistent storage in WP-005; G-03 controls independent recovery. Observe I/O contention and capacity as workloads are added. Defer or move a workload if the measured result is inadequate.
 
 ## 6. Primary server migration and rollback
+
+**Acer-to-server execution plan.** Use [the migration runbook](../operations/runbooks/acer-to-server.md) when the replacement arrives. Continue building on the Acer in the meantime. Rehearse with VM 501 before transferring a service.
 
 WP-026 is conditional: if a qualified replacement is selected from the start, it is deferred/not applicable, not counted as unfinished baseline work. If acquired later, migration is a planned change, not an untested disk swap. It applies only to services actually deployed at migration time.
 

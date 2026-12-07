@@ -288,6 +288,8 @@ Keep public code reusable and parameterized; do not register privileged runners 
 
 ### 6.4 Backup and recovery maturity
 
+On the initial Acer, the OS, guests and any bulk virtual disk share one physical HDD. Treat loss of that disk as loss of all local copies (R-001, R-009). Check the extended SMART result, thin-pool data and metadata, and workload performance before persistent admission. Independent recovery and a representative restore remain required before relying on protected state.
+
 ```mermaid
 flowchart LR
     primary["Primary system and irreplaceable service data"] --> baseline["Initial independent external HDD"]

@@ -190,7 +190,7 @@ This table identifies intended technologies and their expected roles. Final desi
 
 ## 7. Current Constraints
 
-* One dedicated former desktop with 16 GiB RAM, six physical CPU cores / twelve threads, and an existing 2 TB HDD. SSD and independent backup storage are proposed, not assumed acquired.
+* One dedicated former desktop with 16 GiB RAM, six physical CPU cores / twelve threads, and an existing 2 TB HDD. The existing HDD may serve as initial system/VM storage within measured capacity. An SSD is optional. Independent recovery storage is required before relying on protected workloads.
 * Several older laptops are available as potential virtualization hosts; their CPU, RAM, storage, Ethernet, and power characteristics have not been assessed.
 * Limited initial hardware budget.
 * Existing residential network; virtualized gateway makes household connectivity dependent on the primary host. ISP, switch, AP and NIC compatibility must be confirmed.

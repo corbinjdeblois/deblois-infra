@@ -190,6 +190,10 @@ Unselected enhancements do not contribute to the progress denominator.
 
 [Tracker guide](executable-infrastructure/implementation-tracker/README.md) · [Implementation plan](engineering/06-delivery-implementation-plan.md)
 
+## Current build path
+
+The initial Proxmox foundation uses the Acer’s existing 2 TB HDD. WP-004 follows host preparation. G-02 qualifies the selected storage before WP-005. See the [migration runbook](operations/runbooks/acer-to-server.md) for the planned move to a replacement server.
+
 ## Architecture
 
 - **CORE:** Operational identity, business services, media and private applications.

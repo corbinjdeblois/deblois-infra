@@ -181,7 +181,7 @@ Proxmox VE is the proposed hypervisor for physical compute hosts. The environmen
 | Virtual machines / containers | CORE and SANDBOX workloads | Variable, limited by available resources |
 | Hosted applications / services | Personal, business, and experimental capabilities | Variable, driven by requirements |
 
-The dedicated former desktop has 16 GiB RAM, six physical cores / twelve threads and an existing 2 TB HDD. A system/VM SSD and independent backup disk are proposed. Older laptops and a potential larger server are optional; neither is assumed available for initial capacity. Hardware and network qualification remains required.
+The dedicated former desktop has 16 GiB RAM, six physical cores / twelve threads and an existing 2 TB HDD. The Acer starts with the existing HDD for system and VM storage. An SSD is an optional performance upgrade. Independent backup storage is required before protected use. Older laptops and a potential larger server are optional; neither is assumed available for initial capacity. Hardware and network qualification remains required.
 
 The environment may remain standalone until cluster membership is beneficial and technically sound. If clustering is enabled, host names, quorum design, and membership will be documented in low-level design and inventory rather than fixed by this HLD.
 
@@ -294,7 +294,7 @@ Infrastructure provisioning, configuration automation, CI/CD and monitoring are 
 
 ### 7.1 Storage
 
-Use a tiered local storage architecture: SSD for the hypervisor, VM OS disks, identity databases and application configuration/metadata; existing HDD for replaceable bulk media. A proposed SSD is not assumed acquired. Initial VM storage uses LVM-thin, with ext4 for host and bulk media filesystems. Avoid deliberate storage overprovisioning and monitor pool capacity. No RAID, Ceph, NAS, or shared-storage availability is assumed. A future NAS may replace local media storage if justified.
+On the Acer, host and guest volumes share the existing physical HDD. Keep replaceable media logically separate from protected state. On a qualified replacement server, prefer SSD system/VM storage and a bulk tier when available. Initial VM storage uses LVM-thin, with ext4 for host and bulk media filesystems. Avoid deliberate storage overprovisioning and monitor pool capacity. No RAID, Ceph, NAS, or shared-storage availability is assumed. A future NAS may replace local media storage if justified.
 
 Persistent data is independent of disposable containers. Use a separate media virtual disk and guest filesystem rather than placing movie files inside the container image. Detailed capacities and mount specifications belong in Document 04.
 
@@ -412,7 +412,7 @@ Low-risk GPO, group, OU and PowerShell changes are validated using scoped pilot 
 | One operational AD domain with scoped pilots and optional isolated test domains | Practical identity engineering with explicitly managed shared-domain risk |
 | Required hybrid identity with cloud authentication independence | Preserve Microsoft 365 and learn hybrid administration |
 | VPN-only management; restricted HTTPS media ingress | Separate administrative and user-facing exposure |
-| SSD / HDD tiering, independent backups and future separate PBS | Match performance and recovery needs without assuming redundant hardware |
+| Qualified local storage, optional tiering, independent backups and future separate PBS | Match performance and recovery needs without assuming redundant hardware |
 | Docker in role-separated Linux VMs; Kubernetes later | Establish application fundamentals with clear boundaries |
 | Git-based desired state, separated IaC environments and protected remote state | Repeatable changes and reduced automation blast radius |
 | Internal observability and external heartbeat | Detect both partial service failures and loss of the local monitoring path |
