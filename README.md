@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-07T02:22:19Z
+Last successful dashboard publication (UTC): 2026-12-07T02:22:35Z
 
 ## Implementation progress
 
@@ -28,7 +28,7 @@ Solid arrows represent mandatory prerequisites. Dotted arrows entering OR groups
 ```mermaid
 flowchart TD
     n_G_00["G-00<br/>Complete"]:::complete
-    n_G_01["G-01<br/>Blocked"]:::blocked
+    n_G_01["G-01<br/>Ready"]:::ready
     n_G_02["G-02<br/>Ready"]:::ready
     n_G_03["G-03<br/>Ready"]:::ready
     n_G_04["G-04<br/>Ready"]:::ready
@@ -41,7 +41,7 @@ flowchart TD
     n_G_09__WP_014["G-09/WP-014<br/>Ready"]:::ready
     n_G_09__WP_015["G-09/WP-015<br/>Ready"]:::ready
     n_G_10__WP_016["G-10/WP-016<br/>Ready"]:::ready
-    n_HOST_PC_QUALIFIED["HOST-PC-QUALIFIED<br/>Ready"]:::ready
+    n_HOST_PC_QUALIFIED["HOST-PC-QUALIFIED<br/>Complete"]:::complete
     n_HOST_SERVER_QUALIFIED["HOST-SERVER-QUALIFIED<br/>Ready"]:::ready
     n_WP_001["WP-001<br/>Complete"]:::complete
     n_WP_002["WP-002<br/>Complete"]:::complete
