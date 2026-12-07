@@ -5,9 +5,6 @@
 
 | VM ID | Role hostname | Environment / zone | Host asset ID | OS / version | vCPU | RAM (GiB) | OS disk (GiB) | Other storage | Startup class | Status | System / evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 101 | docker-host-01 | Legacy / TBD | HW-001 | TBD | TBD | 2 | 32 | TBD | TBD | Active | Running, qm list |
-| 104 | media-app | Legacy / TBD | HW-001 | TBD | TBD | 4 | 20 | TBD | TBD | Staged | Stopped, qm list; existing guest, not accepted target |
-| 105 | media-downloader | Legacy / TBD | HW-001 | TBD | TBD | 2 | 20 | TBD | TBD | Staged | Stopped, qm list; existing guest, not accepted target |
 | 501 | lab-linux-01 (Proxmox name) | SANDBOX / console only | HW-001 | Debian 13 amd64 | 1 | 1 | 3 | None | Manual | Staged | HDD boot verified at Debian first-boot prompt |
 
 ### HDD staging evidence
@@ -16,7 +13,7 @@ The Debian nocloud disk image passed its published SHA-512 checksum before impor
 
 ## Existing containers
 
-Three pre-existing LXC containers were observed: one running and two stopped. Exact identities, allocations, network roles, dependencies and data requirements require review before host preparation. Sensitive remote connectivity details are omitted from public inventory. Existing allocations are not proof of available headroom; no target VM IDs have been allocated by WP-002.
+All three legacy containers and all three legacy VMs were retired on December 7, 2026 with owner approval. VM 501 is the only remaining guest. See the [post-cleanup verification](../operations/verification/acer-hdd-foundation.md).
 
 Use Planned / Staged / Active / Retired; record actual allocation separately from design assumptions. IP addresses belong in [IPAM](ipam.md). Service dependencies belong in [service inventory](services.md). Do not claim capacity from target allocations alone.
 
