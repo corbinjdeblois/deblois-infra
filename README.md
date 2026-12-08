@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-07T19:14:55Z
+Last successful dashboard publication (UTC): 2026-12-08T21:03:22Z
 
 ## Implementation progress
 
@@ -46,7 +46,7 @@ flowchart TD
     n_WP_001["WP-001<br/>Complete"]:::complete
     n_WP_002["WP-002<br/>Complete"]:::complete
     n_WP_003["WP-003<br/>Complete"]:::complete
-    n_WP_004["WP-004<br/>In progress"]:::active
+    n_WP_004["WP-004<br/>Needs review"]:::review
     n_WP_005["WP-005<br/>Blocked"]:::blocked
     n_WP_006["WP-006<br/>Blocked"]:::blocked
     n_WP_007["WP-007<br/>Blocked"]:::blocked
@@ -135,7 +135,7 @@ No work packages currently ready.
 | [WP-001](https://github.com/corbinjdeblois/deblois-infra/issues/1) | Bootstrap implementation tracker | Complete | — |
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
 | [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Complete | — |
-| [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | In progress | — |
+| [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Needs review | Missing or invalid completion evidence |
 | [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Blocked | Prerequisite incomplete: WP-004; Prerequisite incomplete: G-02 |
 | [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
 | [WP-007](https://github.com/corbinjdeblois/deblois-infra/issues/49) | Physical network preparation | Blocked | Prerequisite incomplete: G-04 |
