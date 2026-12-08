@@ -55,3 +55,7 @@ The owner label and authenticated management UI identify the current gateway as 
 | Boot the test guest | §§3–4. Manually started VM 501. Its serial console reached Debian 13 first-boot setup. Allocation: 1 vCPU, 1 GiB RAM and a 3 GiB virtual disk. Graceful shutdown had timed out before the reboot, requiring a stop of the disposable VM. |
 
 After VM start, the host reported 13,875 MiB available of 15,915 MiB RAM. Thin-pool data was 0.06% used and metadata 0.15%. Guest data persistence belongs to WP-005. Formal owner acceptance is tracked in [issue #46](https://github.com/corbinjdeblois/deblois-infra/issues/46).
+
+## Owner acceptance — December 8, 2026
+
+The owner accepted the verified Proxmox foundation and authorized closure of [WP-004, issue #46](https://github.com/corbinjdeblois/deblois-infra/issues/46). All five implementation steps and VT-004 passed under the approved staging criteria. Physical switching and dedicated management VLAN delivery remain assigned to WP-007–009.
