@@ -41,3 +41,17 @@ A live SMART self-test log inspection on December 8 showed the extended offline 
 ## Router inspection — December 8, 2026
 
 The owner label and authenticated management UI identify the current gateway as FibreOP R3000, firmware 33.162L.16. Both computers were reported connected to ports 1/2. The inspected Advanced Setup menu and LAN IP/DHCP page expose one LAN subnet and DHCP pool. No wired per-port VLAN or separate management LAN configuration was exposed in those inspected controls. No router settings were changed. Dedicated staging isolation remains pending selection and qualification of the available managed switch and review of its current configuration. Credentials, client identifiers and public network details are excluded from this record.
+
+## December 8 post-reboot VT-004 result
+
+**Technical result: pass under the approved temporary staging criteria.**
+
+| Document 06 WP-004 task | Document 04 LLD and live result |
+| --- | --- |
+| Retain a supported host | §§2–4. The qualified Acer runs Proxmox VE 9.3.1 on the existing 2 TB HDD. The six retired guests and their disks were removed. Local and local-lvm storage were active after reboot. |
+| Restrict management | §5. The approved host allowlist is active and enabled after reboot. A new web console connected from the permitted workstation. Three independent staging probes against TCP 22, 3128 and 8006 incremented the reject counter from zero to three. The temporary test namespace was removed. The designated management VLAN is delivered in WP-007–009. |
+| Patch and secure the host | Updated the signed feeds and installed patches. Rebooted from 6.17.2-1-pve into 7.0.14-32-pve. The web proxy was active after reboot. |
+| Verify console and hardware | §§2 and 5. WP-003 mapped the boot disk and active NIC. The owner's direct local login returned pve01. |
+| Boot the test guest | §§3–4. Manually started VM 501. Its serial console reached Debian 13 first-boot setup. Allocation: 1 vCPU, 1 GiB RAM and a 3 GiB virtual disk. Graceful shutdown had timed out before the reboot, requiring a stop of the disposable VM. |
+
+After VM start, the host reported 13,875 MiB available of 15,915 MiB RAM. Thin-pool data was 0.06% used and metadata 0.15%. Guest data persistence belongs to WP-005. Formal owner acceptance is tracked in [issue #46](https://github.com/corbinjdeblois/deblois-infra/issues/46).
