@@ -194,7 +194,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 **Traceability:** FR-001, FR-004, NFR-002, NFR-004, NFR-012; R-002, R-018.
 
 - [ ] Inspect and retain or reinstall supported Proxmox as appropriate.
-- [ ] Configure management on isolated staging network.
+- [ ] Restrict staging management to the authorized admin workstation and verify permitted and denied access. Until WP-007–009 deliver physical networking and segmentation, a persistent host firewall allowlist on the existing LAN is an accepted temporary arrangement. Retain independent local-console recovery and record the allowed source and recovery procedure.
 - [ ] Patch and secure local admin access.
 - [ ] Verify console and hardware mapping.
 - [ ] Create disposable Linux VM.
@@ -882,3 +882,7 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 | 1.2 | December 2, 2026 | CR-024: integrate the root README dashboard, colocate tracker files, reconcile engineering paths and define safe README update tests. |
 | 1.1 | December 2, 2026 | CR-023: align documentation completion, inventory and tracker paths; preserve work packages and gates. |
 | 1.0 | December 2, 2026 | Establish dependency-driven delivery, progressive automation, conditional hardware and migration paths, capability gates and tracker bootstrap. |
+
+### December 8, 2026 — approved WP-004 staging clarification
+
+The owner approved temporary management restriction through a persistent host firewall allowlist on the existing LAN. Verify authorized access, denial from a separate source, local-console recovery and persistence after reboot. Physical switch preparation and dedicated segmentation remain assigned to WP-007–009. This clarification resolves the early staging dependency without claiming that the shared LAN is a dedicated management VLAN.
