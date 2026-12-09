@@ -1,12 +1,12 @@
 # Hardware Inventory
 
-**Last reviewed:** 2026-12-06
+**Last reviewed:** 2026-12-09 (HW-002 storage qualification)
 **Scope:** WP-002 initial standalone host qualification. Actual equipment and observations are distinguished from design targets. See [VT-002](../operations/verification/WP-002-hardware.md).
 
 | Asset ID | Role | Vendor / model | CPU | RAM (GiB) | Storage / controller | NIC capabilities | Status | Qualification evidence / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HW-001 | Initial virtualization host | Acer Nitro N50-600 | Intel Core i7-8700; 6 cores / 12 threads | 16 installed; ~15 usable | 2 TB SATA HDD; no SSD detected | One Realtek RTL8111/8168-family wired GbE; Intel wireless | Qualified | Existing Proxmox/KVM functional; selected for the initial HDD-backed foundation. Persistent use depends on disk qualification and individual workload admission. |
-| HW-002 | Existing host disk / future bulk media candidate | Toshiba DT01ACA200 | — | — | 2 TB SATA HDD | — | Active | SMART passed, short self-test completed without error; currently contains host and VM storage. Preserve data; extended test before operational reuse. |
+| HW-001 | Initial virtualization host | Acer Nitro N50-600 | Intel Core i7-8700; 6 cores / 12 threads | 16 installed; ~15 usable | 2 TB SATA HDD; no SSD detected | One Realtek RTL8111/8168-family wired GbE; Intel wireless | Qualified | Existing Proxmox/KVM functional; selected for the initial HDD-backed foundation. The system disk passed G-02. Admit each workload against measured performance. |
+| HW-002 | Existing host disk / future bulk media candidate | Toshiba DT01ACA200 | — | — | 2 TB SATA HDD | — | Active | Owner approved this disk for the Acer system and VM storage on December 9 under [G-02](https://github.com/corbinjdeblois/deblois-infra/issues/4). Protected state requires independent recovery and a verified restore. |
 | HW-003 | Managed switch candidate | Cisco Catalyst 2960 SI PoE-24 (exact PID TBD) | — | — | — | 24 copper ports; two dual-purpose uplinks; PoE; likely Fast Ethernet access / Gigabit uplinks, confirm PID | Candidate | Owner reports functional. Suitable for staging if qualified; production throughput and supported management TBD. |
 | HW-004 | Managed fiber switch candidate | Cisco Catalyst 3850 12S (exact PID/license TBD) | — | — | — | 12 SFP ports; optional network module slot blank | Candidate | Owner reports functional. Optics, speeds, features and safe management TBD; no production assignment. |
 | HW-005 | ISP optical termination | Nokia ONT (model TBD) | — | — | — | Fiber input / Ethernet handoff observed | Active | Existing site equipment; exact ISP handoff requirements TBD. |
@@ -23,6 +23,7 @@
 | HW-001 | Power / cooling | No known stability issue; actual limits documented | Owner-reported stable; no measured power draw, thermal stress test or UPS qualification | Owner observation; measurements deferred | 2026-12-06 |
 | HW-001 | Current storage | Identify active pools | local directory 93.9 GiB, 7.94% used; local-lvm thin pool ~1.67 TiB, 2.48% used | Pass for inventory | 2026-12-06; pvesm status |
 | HW-002 | Disk health | No obvious SMART degradation; non-destructive diagnostic | SMART PASSED; reallocated/pending/offline uncorrectable/CRC/spin retry counts zero; 37 °C; 9,024 power-on hours; short offline self-test completed without error (00% remaining) | Pass, preliminary | 2026-12-06; smartctl -H -A, -t short, -l selftest |
+| HW-002 | G-02 system and VM storage | Extended SMART pass, root and thin-pool headroom, successful guest boot | Dec 7 root free 79 GiB. Dec 8 extended self-test completed without error at 9,043 power-on hours. After host reboot, VM 501 reached Debian setup from local-lvm. Thin-pool data 0.06% used and metadata 0.15% used. | Pass for WP-005 | Owner accepted 2026-12-09. [Verification record](../operations/verification/acer-hdd-foundation.md) | 
 | HW-003 / HW-004 | Switch identification and condition | Identify available equipment and limitations | Front markings inspected; both owner-reported functional; exact PIDs, software, power, supported features and safe management not tested | Candidate; G-04 open | 2026-12-06; photographs and owner confirmation |
 | HW-005 / HW-006 | ISP equipment | Identify current handoff and fallback candidate | Separate ONT and Ethernet WAN router observed; no configuration or failover tests | Candidate for fallback; G-07 open | 2026-12-06; photographs |
 
