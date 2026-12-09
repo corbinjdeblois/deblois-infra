@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-08T21:24:23Z
+Last successful dashboard publication (UTC): 2026-12-09T20:38:16Z
 
 ## Implementation progress
 
@@ -29,7 +29,7 @@ Solid arrows represent mandatory prerequisites. Dotted arrows entering OR groups
 flowchart TD
     n_G_00["G-00<br/>Complete"]:::complete
     n_G_01["G-01<br/>Complete"]:::complete
-    n_G_02["G-02<br/>Ready"]:::ready
+    n_G_02["G-02<br/>Needs review"]:::review
     n_G_03["G-03<br/>Ready"]:::ready
     n_G_04["G-04<br/>Ready"]:::ready
     n_G_05["G-05<br/>Ready"]:::ready
