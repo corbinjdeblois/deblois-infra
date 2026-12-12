@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-09T20:39:13Z
+Last successful dashboard publication (UTC): 2026-12-12T21:45:12Z
 
 ## Implementation progress
 
@@ -47,7 +47,7 @@ flowchart TD
     n_WP_002["WP-002<br/>Complete"]:::complete
     n_WP_003["WP-003<br/>Complete"]:::complete
     n_WP_004["WP-004<br/>Complete"]:::complete
-    n_WP_005["WP-005<br/>Ready"]:::ready
+    n_WP_005["WP-005<br/>In progress"]:::active
     n_WP_006["WP-006<br/>Blocked"]:::blocked
     n_WP_007["WP-007<br/>Blocked"]:::blocked
     n_WP_008["WP-008<br/>Blocked"]:::blocked
@@ -124,7 +124,7 @@ flowchart TD
 
 ### Ready to implement
 
-- [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) — Persistent storage
+No work packages currently ready.
 
 ### Work-package status
 
@@ -136,7 +136,7 @@ flowchart TD
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
 | [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Complete | — |
 | [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Complete | — |
-| [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Ready | — |
+| [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | In progress | — |
 | [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
 | [WP-007](https://github.com/corbinjdeblois/deblois-infra/issues/49) | Physical network preparation | Blocked | Prerequisite incomplete: G-04 |
 | [WP-008](https://github.com/corbinjdeblois/deblois-infra/issues/50) | OPNsense staging deployment | Blocked | Prerequisite incomplete: WP-007; Prerequisite incomplete: G-05 |
