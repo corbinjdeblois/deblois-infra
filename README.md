@@ -7,7 +7,7 @@ Deblois Tech is a personal and small-business infrastructure platform and a hand
 **Status:** Design and delivery planning approved; implementation underway. See the tracker below for current readiness.
 
 <!-- BEGIN IMPLEMENTATION TRACKER -->
-Last successful dashboard publication (UTC): 2026-12-12T21:45:12Z
+Last successful dashboard publication (UTC): 2026-12-13T02:46:48Z
 
 ## Implementation progress
 
@@ -17,7 +17,7 @@ Generated from GitHub issue states and the reviewed dependency manifest.
 
 | Scope | Complete | Total | Progress |
 | --- | ---: | ---: | ---: |
-| Initial baseline | 4 | 17 | 24% |
+| Initial baseline | 5 | 17 | 29% |
 | Required later maturity | 0 | 9 | 0% |
 | Selected enhancements | 0 | 1 | 0% |
 
@@ -47,7 +47,7 @@ flowchart TD
     n_WP_002["WP-002<br/>Complete"]:::complete
     n_WP_003["WP-003<br/>Complete"]:::complete
     n_WP_004["WP-004<br/>Complete"]:::complete
-    n_WP_005["WP-005<br/>In progress"]:::active
+    n_WP_005["WP-005<br/>Complete"]:::complete
     n_WP_006["WP-006<br/>Blocked"]:::blocked
     n_WP_007["WP-007<br/>Blocked"]:::blocked
     n_WP_008["WP-008<br/>Blocked"]:::blocked
@@ -136,8 +136,8 @@ No work packages currently ready.
 | [WP-002](https://github.com/corbinjdeblois/deblois-infra/issues/44) | Hardware inventory and qualification | Complete | — |
 | [WP-003](https://github.com/corbinjdeblois/deblois-infra/issues/45) | Primary host preparation | Complete | — |
 | [WP-004](https://github.com/corbinjdeblois/deblois-infra/issues/46) | Proxmox foundation | Complete | — |
-| [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | In progress | — |
-| [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-03 |
+| [WP-005](https://github.com/corbinjdeblois/deblois-infra/issues/47) | Persistent storage | Complete | — |
+| [WP-006](https://github.com/corbinjdeblois/deblois-infra/issues/48) | Independent backup and recovery | Blocked | Prerequisite incomplete: G-03 |
 | [WP-007](https://github.com/corbinjdeblois/deblois-infra/issues/49) | Physical network preparation | Blocked | Prerequisite incomplete: G-04 |
 | [WP-008](https://github.com/corbinjdeblois/deblois-infra/issues/50) | OPNsense staging deployment | Blocked | Prerequisite incomplete: WP-007; Prerequisite incomplete: G-05 |
 | [WP-009](https://github.com/corbinjdeblois/deblois-infra/issues/51) | VLAN and segmentation policy | Blocked | Prerequisite incomplete: WP-008 |
@@ -146,7 +146,7 @@ No work packages currently ready.
 | [WP-012](https://github.com/corbinjdeblois/deblois-infra/issues/54) | Emergency household recovery | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-008; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-07 |
 | [WP-013](https://github.com/corbinjdeblois/deblois-infra/issues/55) | Operational Active Directory | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-08/WP-013; Prerequisite incomplete: G-09/WP-013 |
 | [WP-014](https://github.com/corbinjdeblois/deblois-infra/issues/56) | Windows endpoints and pilot management | Blocked | Prerequisite incomplete: WP-013; Prerequisite incomplete: G-08/WP-014; Prerequisite incomplete: G-09/WP-014 |
-| [WP-015](https://github.com/corbinjdeblois/deblois-infra/issues/57) | Local Jellyfin | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-015 |
+| [WP-015](https://github.com/corbinjdeblois/deblois-infra/issues/57) | Local Jellyfin | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-015 |
 | [WP-016](https://github.com/corbinjdeblois/deblois-infra/issues/58) | Secure remote administration | Blocked | Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-012; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-10/WP-016 |
 | [WP-028](https://github.com/corbinjdeblois/deblois-infra/issues/70) | Baseline operational health and change controls | Blocked | Prerequisite incomplete: WP-006 |
 
@@ -158,7 +158,7 @@ No work packages currently ready.
 | [WP-018](https://github.com/corbinjdeblois/deblois-infra/issues/60) | Hybrid Microsoft identity | Blocked | Prerequisite incomplete: WP-013; Prerequisite incomplete: WP-014; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-08/WP-018; Prerequisite incomplete: G-09/WP-018; Prerequisite incomplete: G-11 |
 | [WP-019](https://github.com/corbinjdeblois/deblois-infra/issues/61) | Monitoring and independent alerting | Blocked | Prerequisite incomplete: WP-009; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-09/WP-019; Prerequisite incomplete: G-12 |
 | [WP-020](https://github.com/corbinjdeblois/deblois-infra/issues/62) | Centralized logging | Blocked | Prerequisite incomplete: WP-019; Prerequisite incomplete: G-09/WP-020 |
-| [WP-021](https://github.com/corbinjdeblois/deblois-infra/issues/63) | Reusable VM templates | Blocked | Prerequisite incomplete: WP-005; Prerequisite incomplete: G-09/WP-021 |
+| [WP-021](https://github.com/corbinjdeblois/deblois-infra/issues/63) | Reusable VM templates | Blocked | Prerequisite incomplete: G-09/WP-021 |
 | [WP-022](https://github.com/corbinjdeblois/deblois-infra/issues/64) | Infrastructure as Code in SANDBOX | Blocked | Prerequisite incomplete: WP-021; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-09/WP-022; Prerequisite incomplete: G-13 |
 | [WP-023](https://github.com/corbinjdeblois/deblois-infra/issues/65) | Configuration automation in SANDBOX | Blocked | Prerequisite incomplete: WP-021; Prerequisite incomplete: WP-009; Prerequisite incomplete: G-09/WP-023 |
 | [WP-024](https://github.com/corbinjdeblois/deblois-infra/issues/66) | Controlled CI/CD and operational adoption | Blocked | Prerequisite incomplete: WP-022; Prerequisite incomplete: WP-023; Prerequisite incomplete: WP-006; Prerequisite incomplete: WP-028; Prerequisite incomplete: G-13; Prerequisite incomplete: G-14 |
