@@ -7,7 +7,7 @@
 
 ## Purpose and scope
 
-Provide persistent host, guest and media storage on HW-001 using the existing HW-002 Toshiba DT01ACA200. This implements Requirements FR-012/NFR-012, HLD 7.1 and LLD 4.1. [Design](../engineering/04-design-low-level.md#4-storage-architecture)
+Provide persistent host, guest and media storage on HW-001 using the existing HW-002 Toshiba DT01ACA200. This implements Requirements FR-012/NFR-012, HLD section 7.1 and LLD section 4.1. [Design](../engineering/04-design-low-level.md#4-storage-architecture)
 
 ## As-built layout
 
@@ -31,7 +31,7 @@ The media disk is staged on isolated VM 501 until WP-015 provisions media-01. Pr
 
 | Choice | Reason and authority |
 | --- | --- |
-| Retain existing host layout | LLD 4.1 explicitly selects the Acer layout. The SSD sizing table applies to a future tiered host. |
+| Retain existing host layout | LLD section 4.1 explicitly selects the Acer layout. The SSD sizing table applies to a future tiered host. |
 | Separate raw thin virtual disk | Supports guest-local ext4 and distinct media backup policy within one physical HDD. Proxmox LVM-thin uses raw block volumes. |
 | 1 TiB media capacity | Build-time sizing from measured 1,709.99 GiB pool capacity. Combined virtual disks total 1,027 GiB, leaving 682.99 GiB before future growth/snapshot reserve. |
 | UUID mount | Keeps the filesystem identity stable if guest device enumeration changes. |

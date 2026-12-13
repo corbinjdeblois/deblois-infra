@@ -11,13 +11,13 @@
 
 Reviewed Requirements, HLD, LLD and Implementation Plan in order, followed by applicable risks R-009/R-013 and VT-005. G-02 and WP-004 were Complete before implementation. The authorized scope is persistent storage preparation and disposable testing. Independent backup qualification and restore remain G-03/WP-006 prerequisites for protected workloads.
 
-The selected single-HDD path follows LLD 4.1. Existing EFI, 96 GiB root, 8 GiB swap, thin pool and free VG reserve were retained. A 7.2 GiB installation USB was present and excluded from storage allocation. No additional bulk disk is available.
+The selected single-HDD path follows LLD section 4.1. Existing EFI, 96 GiB root, 8 GiB swap, thin pool and free VG reserve were retained. A 7.2 GiB installation USB was present and excluded from storage allocation. No additional bulk disk is available.
 
 ## Results
 
 | Test | Requirement / risk | Expected | Actual | Result |
 | --- | --- | --- | --- | --- |
-| VT-005/a disk health | FR-012, R-009 | Qualified disk remains healthy | SMART PASSED, 37 �C, 9,161 power-on hours. Reallocated, pending, offline-uncorrectable, CRC and spin-retry counts zero. Extended self-test passed at 9,043 hours and short test at 9,024 hours. | PASS |
+| VT-005/a disk health | FR-012, R-009 | Qualified disk remains healthy | SMART PASSED, 37 °C, 9,161 power-on hours. Reallocated, pending, offline-uncorrectable, CRC and spin-retry counts zero. Extended self-test passed at 9,043 hours and short test at 9,024 hours. | PASS |
 | VT-005/b layout | FR-012, NFR-012 | Selected ext4/LVM-thin roles and separate media volume | Host root ext4, pve/data thin pool, VM 501 scsi0 3 GiB, new scsi1 1,024 GiB raw thin volume. scsi1 formatted ext4, label media-data, UUID mount at /srv/media. | PASS |
 | VT-005/c physical capacity | NFR-012, R-013 | No deliberate virtual oversubscription | Pool 1,836,090,130,432 bytes (~1,709.99 GiB). Total virtual allocation 1,102,732,853,248 bytes (1,027 GiB). Remaining virtual budget 733,357,277,184 bytes (~682.99 GiB), before future snapshot/write reserve. About 16.25 GiB VG space remains outside the pool. | PASS |
 | VT-005/d data persistence | FR-012 | Guest writes survive reboot | Guest wrote separate 8 MiB random files to its OS volume and /srv/media, recorded SHA-256 hashes, synced, rebooted, then verified both hashes. Different kernel boot IDs were recorded. Both checksum checks returned OK. | PASS |
