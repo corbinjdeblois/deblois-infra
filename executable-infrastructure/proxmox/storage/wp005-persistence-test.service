@@ -1,0 +1,12 @@
+[Unit]
+Description=WP-005 isolated guest persistence verification
+RequiresMountsFor=/srv/media
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/mountpoint -q /srv/media
+ExecStart=/usr/local/sbin/wp005-persistence-test
+
+[Install]
+WantedBy=multi-user.target

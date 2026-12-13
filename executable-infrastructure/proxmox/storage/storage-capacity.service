@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Proxmox storage against LLD capacity thresholds
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/check-storage-capacity
+StateDirectory=storage-capacity
+TimeoutStartSec=45

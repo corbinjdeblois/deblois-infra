@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+"""Report pve/data utilization and virtual allocation against LLD section 4."""
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+STATUS = Path('/var/lib/storage-capacity/status.json')
+
+
+def level(percent):
+    if not math.isfinite(percent) or not 0 <= percent <= 100:
+        raise ValueError('Invalid utilization percentage')
+    return sum(percent >= threshold for threshold in (70, 80, 90))
+
+
+def evaluate(rows):
+    pool, = [row for row in rows if row['lv_name'].strip() == 'data']
+    data = float(pool['data_percent'])
+    metadata = float(pool['metadata_percent'])
+    severity = max(level(data), level(metadata))
+    capacity = float(pool['lv_size'])
+    sizes = [float(row['lv_size']) for row in rows
+             if row['pool_lv'].strip() == 'data']
+    if not math.isfinite(capacity) or capacity <= 0:
+        raise ValueError('Invalid pool size')
+    if any(not math.isfinite(size) or size < 0 for size in sizes):
+        raise ValueError('Invalid volume size')
+    allocated = sum(sizes)
+    if allocated > capacity:
+        severity = 3
+    return {'status': ('OK', 'INVESTIGATE', 'ACTION', 'CRITICAL')[severity],
+            'exit_code': severity, 'data_percent': data,
+            'metadata_percent': metadata, 'pool_bytes': capacity,
+            'virtual_bytes': allocated, 'unallocated_virtual_bytes': capacity - allocated,
+            'oversubscribed': allocated > capacity}
+
+
+def main():
+    try:
+        result = subprocess.run(
+            ['/usr/sbin/lvs', '--reportformat', 'json', '--units', 'b',
+             '--nosuffix', '-o', 'lv_name,lv_size,pool_lv,data_percent,metadata_percent', 'pve'],
+            check=True, capture_output=True, text=True, timeout=30,
+            env={**os.environ, 'LC_ALL': 'C'})
+        report = evaluate(json.loads(result.stdout)['report'][0]['lv'])
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        report = {'status': 'UNKNOWN', 'exit_code': 4, 'error': str(error)}
+    report['checked_at_utc'] = datetime.now(timezone.utc).isoformat()
+    payload = json.dumps(report, sort_keys=True)
+    STATUS.parent.mkdir(parents=True, exist_ok=True)
+    temporary = STATUS.with_suffix('.tmp')
+    temporary.write_text(payload + chr(10))
+    temporary.replace(STATUS)
+    print(payload, flush=True)
+    return report['exit_code']
+
+
+if __name__ == '__main__':
+    sys.exit(main())

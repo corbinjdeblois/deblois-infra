@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Proxmox storage capacity every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=storage-capacity.service
+
+[Install]
+WantedBy=timers.target

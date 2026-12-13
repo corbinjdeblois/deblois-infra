@@ -1,0 +1,27 @@
+#!/bin/sh
+# Disposable VM only. Reboots once, verifies data, then powers off.
+set -eu
+state=/var/lib/wp005
+mkdir -p "$state"
+exec >>"$state/result.txt" 2>&1
+date -Is
+mountpoint -q /srv/media
+findmnt /srv/media
+boot_id=$(cat /proc/sys/kernel/random/boot_id)
+if [ ! -f "$state/SHA256SUMS" ]; then
+    dd if=/dev/urandom of="$state/os-test.bin" bs=1M count=8 status=none
+    dd if=/dev/urandom of=/srv/media/wp005-test.bin bs=1M count=8 status=none
+    sha256sum "$state/os-test.bin" /srv/media/wp005-test.bin > "$state/SHA256SUMS"
+    printf '%s\n' "$boot_id" > "$state/first-boot-id"
+    cat "$state/SHA256SUMS"
+    echo 'WRITE_PASS; requesting guest reboot'
+    sync
+    systemctl --no-block reboot
+else
+    test "$boot_id" != "$(cat "$state/first-boot-id")"
+    sha256sum -c "$state/SHA256SUMS"
+    printf '%s\n' "$boot_id" > "$state/second-boot-id"
+    echo 'PERSISTENCE_PASS; distinct guest boot; both hashes verified'
+    sync
+    systemctl --no-block poweroff
+fi
