@@ -39,3 +39,20 @@ HW-002 remains the single system and VM disk. SMART PASSED with zero reallocated
 - Windows Server entitlement possibly available but unverified; VMware not selected. No production Windows or alternative hypervisor deployment is authorized by this record.
 
 Use status Candidate / Qualified / Active / Spare / Retired. Qualification here is limited to candidate eligibility, not operational service acceptance. Publication review: sanitized model, capability and health summaries only; no serials, corporate asset labels, purchase identifiers, credentials, WAN endpoints, raw logs or personal device identifiers. Unknowns remain TBD.
+
+## Requalification — December 23, 2026 (pending)
+
+Historical qualification above is retained; it is not evidence of the upgraded configuration. The host is powered off and no new hardware has been verified or installed by this review.
+
+| Item | Reported / proposed | Verification required |
+| --- | --- | --- |
+| Acer discrete GPU | Present per owner; exact model unknown | PCI vendor/device ID, model, VRAM, driver and slot |
+| Acer integrated graphics | i7-8700 includes UHD 630; enabled state unknown | Firmware and PCI enumeration |
+| Memory | Target 64 GB; candidate Micron DDR4 UDIMMs | Exact installed modules, negotiated speed, capacity and memory test |
+| SSD | 2 TB reported available, not installed/qualified | Per-drive model, interface, capacity, SMART and mounting |
+| HDD | Additional 1 TB reported available | Model, interface, health and intended role |
+| RTX 4000 | Candidate only; exact variant unknown | Model, power, clearance, cooling and workload need |
+| RAID/HBA | Candidate only | Model, firmware, mode, cables and PCIe compatibility |
+| Dell host | Owner reports acquired; configuration unverified | Model, CPU, memory, disks, controllers, power and role decision |
+
+Capture motherboard, BIOS version, CPU, DIMM part numbers and slots, all PCI devices, disk/controller topology, NICs, PSU rating/connectors, physical bays and cooling. Record unknowns explicitly. Keep raw evidence private; publish only reviewed summaries without serials, MACs, asset tags, host identifiers or credentials. Verify authorization and sanitization of reused equipment. Requalify affected storage and workload gates after changes; preserve previous evidence. No architecture change or purchase approved by this entry.
