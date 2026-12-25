@@ -1,10 +1,10 @@
 # Deblois Tech — Verification & Acceptance Plan
 
 **Document:** 07 — Delivery Planning  
-**Version:** 1.0  
+**Version:** 1.1  
 **Date:** December 2, 2026  
 **Status:** Proposed for owner approval; no tests executed  
-**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.1](03-design-high-level.md) · [LLD v1.3](04-design-low-level.md) · [Security & Risk v1.1](05-design-security-risk.md) · [Implementation Plan v1.2](06-delivery-implementation-plan.md)
+**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.8](02-definition-requirements.md) · [HLD v1.1](03-design-high-level.md) · [LLD v1.3](04-design-low-level.md) · [Security & Risk v1.1](05-design-security-risk.md) · [Implementation Plan v1.2](06-delivery-implementation-plan.md)
 
 ## 1. Purpose
 
@@ -149,7 +149,7 @@ Before activation of each affected capability, apply Document 05 §6.5 and Docum
 
 ## 7. Requirements traceability
 
-The mapping lists evidence necessary for full requirement acceptance, not current satisfaction. Shared NFRs apply to every relevant work package, even when a representative test is listed. Requirements with later or optional scope are not claimed complete simply because initial services work. FR-011 is retired.
+Document 02 is authoritative for requirement-level acceptance criteria. The mapping below identifies supporting tests; all applicable criteria must be evidenced, including any additional assertions needed beyond the catalogue. Record requirement IDs and criterion outcomes alongside test evidence. Constraints CON-001–010 are checked through applicable qualification gates, risk review and work-package evidence (budget and purchase review: G-00/G-15/G-19/G-20; hardware and network: G-01–G-07/G-09; licensing and tenant: G-08/G-11/G-19; ownership, resilience and relocation: G-00/VT-006/VT-026/VT-028; backup scope: VT-006/VT-015 and §6). The mapping lists evidence necessary for full requirement acceptance, not current satisfaction. Shared NFRs apply to every relevant work package, even when a representative test is listed. Requirements with later or optional scope are not claimed complete simply because initial services work. FR-011 is retired.
 
 | Requirement | Test references | Acceptance interpretation |
 | --- | --- | --- |
@@ -276,6 +276,7 @@ After implementation, consult the root README tracker for ready work, the Implem
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | December 25, 2026 | Align requirement acceptance with Document 02 v0.8; retain existing test IDs and procedures. |
 | 1.0 | December 2, 2026 | Initial verification and acceptance catalogue aligned with CR-023 and CR-024; no execution or acceptance claimed. |
 
 ### December 8, 2026 — approved WP-004 staging clarification
