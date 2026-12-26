@@ -1,6 +1,6 @@
 # Deblois Tech — Infrastructure Requirements
 
-**Version:** 0.7 · **Date:** December 25, 2026  
+**Version:** 0.8 · **Date:** December 26, 2026  
 **Parent:** [Charter](01-definition-charter.md)
 
 ## 1. Scope
@@ -64,9 +64,6 @@ Must = required for the applicable capability; Should = important but deferrable
 | NFR-012 | Non-functional | Infrastructure must operate within available hardware resources and account for workload contention. | Must |
 | NFR-013 | Non-functional | Infrastructure should be reasonably portable and rebuildable following relocation. | Must |
 | NFR-014 | Non-functional | Additional hardware, software, and subscriptions must provide identifiable value. | Must |
-| NFR-007 | Non-functional | Successfully complete a documented backup restoration test. | Must |
-| NFR-008 | Non-functional | Limit maintenance and experimental impact on unrelated services. Provide validated independent ISP-router fallback and offline instructions usable without privileged access by a nontechnical household member. Provisional basic internet recovery target: 15 minutes when ISP/router functions. | Must |
-| NFR-011 | Non-functional | Maintain authoritative design, as-built inventory, system documentation and recovery evidence. Publish reviewed non-sensitive records, including internal IPAM; restrict sensitive fields, secrets, state and privileged execution. | Must |
 
 ## 3. Constraints
 
