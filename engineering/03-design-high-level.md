@@ -1,495 +1,304 @@
 # Deblois Tech — High-Level Architecture Design
 
-**Version:** 1.1
-**Date:** December 2, 2026
-**Parent:** [Requirements v0.6](02-definition-requirements.md)
+**Version:** 1.2  
+**Date:** December 27, 2026  
+**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.9](02-definition-requirements.md)  
+**Status:** Documentation revision of the approved architectural direction; no new readiness or capability acceptance claimed.
 
-* * *
+## 1. Purpose and scope
 
-## 1. Purpose
+Provide a recoverable personal and small-business infrastructure platform that also supports practical infrastructure and platform engineering. Preserve existing Microsoft 365 business services, protect operational workloads and allow controlled experimentation. Design for one administrator, limited expenditure and unattended operation; prefer recoverable, maintainable components over complexity without demonstrated benefit.
 
-This document defines the high-level infrastructure architecture for Deblois Tech.
+| Classification | Purpose |
+| --- | --- |
+| CORE | Operational identity, endpoints, personal/business applications, media and protected data; includes existing Microsoft cloud services. |
+| SANDBOX | Disposable development, automation and testing workloads. |
+| Shared infrastructure | Physical network, virtualization, storage, recovery and management supporting both classifications. |
 
-The architecture supports operational personal and business services alongside an isolated environment for infrastructure engineering, automation, and experimentation.
+CORE and SANDBOX may share hardware, but must have appropriate network, privilege and resource separation. A shared hypervisor or cluster remains a common administrative and failure domain. FOUNDATION is the automation classification for shared critical infrastructure, not an additional workload environment.
 
-It establishes the major infrastructure components, their responsibilities, and their relationships. Detailed configurations, addressing and resource allocation are defined in Document 04; implementation procedures belong in Document 06 and operational runbooks.
+Photo management is out of scope. Numeric network assignments, specific VM allocations, configuration and recovery thresholds are in [Document 04](04-design-low-level.md); actual assets are in [inventory](../inventory/).
 
-## 2. Architecture Overview
+## 2. Architecture overview
 
-Deblois Tech will use a hybrid infrastructure architecture comprising:
+### 2.1 Initial baseline and evolution
 
-* **Microsoft Cloud:** Existing Microsoft 365 Business Basic (no Teams) and Entra ID Free.
-* **CORE:** Operational systems providing personal and business services.
-* **SANDBOX:** Experimental VMs and applications used for development and testing.
-* **Shared Infrastructure:** Virtualization (including cluster management when enabled), physical networking, storage, backup, and monitoring.
+The initial deployment uses one qualified standalone Proxmox host, virtualized OPNsense and independent backup media. Additional hardware is not a prerequisite unless the selected baseline cannot meet its qualification or capacity gates.
 
-The compute design consists of **one primary Proxmox host plus `n` optional additional hosts (`n ≥ 0`)**. Additional nodes may be repurposed laptops, mini PCs, or servers. A single host operates standalone; eligible hosts may be joined into one shared Proxmox VE cluster when cluster networking, quorum, and reliability have been designed.
+| Initial baseline | Required later maturity | Optional / future |
+| --- | --- | --- |
+| Virtualization, persistent storage, independent local backup | Encrypted off-site recovery | Separate physical Proxmox Backup Server; additional hosts, optional clustering |
+| Segmented home network, local emergency management and household internet fallback | Public authenticated media ingress | Dedicated physical firewall and power resilience |
+| Operational AD, managed Windows endpoints, local Jellyfin and remote administration | Hybrid Entra identity and hybrid Windows join | Internal applications, Intune, advanced Entra controls, dedicated administrative VM |
+| Basic health checks, documented changes and recovery | Central metrics/logs, independent alerting, templates, IaC, configuration automation and controlled CI/CD | Kubernetes, self-service provisioning and alternative hypervisor experiments |
 
-The architecture does **not** prescribe a fixed number of nodes, VMs, containers, or hosted applications. Capacity, licensing, security, and operational requirements determine what is deployed at any given time.
+[Document 06](06-delivery-implementation-plan.md) owns delivery scope, work packages and sequence. This is design intent, not an as-built view or a claim of implementation.
 
-CORE workloads will normally be placed on the primary host, and SANDBOX workloads on additional hosts when available. Workload placement is a preference, not an absolute host-to-environment mapping. **CORE and SANDBOX are separated through network and access policies**, not by cluster membership alone. In a shared cluster, all nodes participate in the same management and quorum domain.
-
-### 2.1 Physical infrastructure — what plugs into what
-
-The dedicated former desktop (16 GiB RAM) is the initial bare-metal Proxmox host. The primary gateway is an OPNsense VM on that host, with separate physical WAN and LAN interfaces. The diagram represents the target wiring, not installed or verified equipment.
+### 2.2 Physical architecture — initial target
 
 ```mermaid
 flowchart TD
-    cloud["Microsoft 365 and Entra ID"] -.- inet["Internet"]
-    inet --- isp["ISP modem or ONT"]
+    internet["Internet"] --- isp["ISP modem / ONT"]
     isp ---|WAN| wan["Dedicated WAN NIC"]
-    subgraph main["Primary bare-metal Proxmox host"]
+    subgraph host["Qualified standalone Proxmox host"]
         wan --- wb["Isolated WAN bridge"]
-        wb --- fw["OPNsense gateway VM"]
+        wb --- fw["OPNsense VM"]
         fw --- lb["VLAN-aware LAN bridge"]
         lb --- lan["Dedicated LAN NIC"]
-        lb --- guests["VMs in assigned zones"]
+        lb --- guests["CORE and SANDBOX VMs"]
     end
     lan ---|802.1Q trunk| sw["Managed L2 switch"]
-    sw --- desk["Wired residential devices"]
-    sw --- ap["VLAN-aware Wi-Fi AP"]
-    ap -.- wifi["Wireless clients"]
-    sw -.- nodes["Optional hosts: 0 to n"]
-    main -.- backup["Independent external backup HDD"]
+    sw --- clients["Wired endpoints"]
+    sw --- ap["VLAN-aware AP"]
+    ap --- wifi["Wireless endpoints"]
+    host -.- backup["Independent external backup drive"]
 ```
 
-- **Gateway.** OPNsense provides household internet, DHCP, routing and stateful inter-zone policy. Prefer ISP bridge/passthrough where supported; verify double NAT, public connectivity and IPv6 before exposing services. The WAN bridge has no host management address or unrelated guests. A dedicated physical firewall is an optional future reliability improvement.
-- **Switches and hosts.** Start with one managed 802.1Q L2 switch. Existing L3-capable equipment may operate in L2 mode. Carry only required VLANs on each trunk. No initial inter-VLAN routing on the switch.
-- **Wireless.** Use a VLAN-aware AP, with separate residential, IoT and guest SSIDs and restricted management. Power it through a supported adapter or compatible PoE source. Existing ISP Wi-Fi must not bypass segmentation.
-- **Backup attachment.** Use independently recoverable external storage initially; a separate physical backup server is the target architecture.
-- **Availability.** Host or gateway failure and host maintenance can interrupt household internet, VPN and local services. This initial dependency is accepted. Cloud services remain reachable via an independent internet connection. Retain local emergency management and a validated manual fallback to the original ISP router for basic household internet. Household members must be able to use offline instructions without infrastructure credentials. The fallback is independent of Proxmox and must not bridge protected VLANs into the temporary household network. Full infrastructure recovery remains separate.
+Use one qualified managed switch (L3-capable equipment may operate in L2 mode) and a VLAN-aware AP with suitable power. WAN and LAN use separate physical interfaces; the WAN bridge has no host management address or unrelated guests. A separate physical firewall is an optional reliability improvement.
 
-### 2.1.1 Emergency household connectivity
+The current candidate Acer has 16 GiB RAM, a 2 TB HDD and one known wired NIC. Additional RAM, NVMe SSDs, GPU and a storage controller are listed as available but not qualified or installed. [Hardware inventory](../inventory/hardware.md) owns the actual parts and status. Confirm the second NIC, switching, AP and storage before relying on this topology; requalify the ISP handoff after relocation.
+
+### 2.3 Logical architecture — baseline and approved extensions
 
 ```mermaid
 flowchart LR
-    isp["ISP service"] --> router["Original ISP router in routing mode"]
-    router --> clients["Household devices"]
-    host["Proxmox / OPNsense unavailable"] -.-> isolated["Protected infrastructure remains isolated"]
-```
-
-This is a manual continuity path, not redundant routing or automatic failover. Verify router mode, ISP handoff, DHCP and Wi-Fi before relying on it. Basic household internet has a provisional 15-minute restoration target under working ISP/router conditions.
-
-### 2.2 Logical architecture — what runs where
-
-Network zones restrict access independently of host placement. The firewall VM is the initial inter-zone routing and enforcement point. The diagram shows logical relationships, not a fixed guest count or complete firewall rule set.
-
-```mermaid
-flowchart TB
-    internet["Internet"] --> fw["OPNsense gateway and VPN"]
-    fw --> mgmt["Management: hypervisor and monitoring"]
-    fw --> core["CORE: operational AD and private applications"]
-    fw --> sandbox["SANDBOX: test VMs and containers"]
-    fw --> res["Residential clients"]
-    fw --> iot["IoT devices"]
-    fw --> guest["Guest clients"]
-    fw --> dmz["DMZ: HTTPS reverse proxy"]
-    fw --> media["MEDIA: dedicated Jellyfin VM"]
-    fw --> auto["AUTOMATION: restricted runner"]
-    dmz -.->|Approved backend flow via firewall| media
-    core -.-> cloud["Microsoft Entra ID and Microsoft 365"]
-    subgraph isolated["Optional isolated lab"]
-        br["No-uplink virtual bridge"] --- test["Destructive test workloads"]
+    remote["Authorized remote admin"] -->|Encrypted VPN| fw["OPNsense: routing and policy"]
+    net["Internet"] --- fw
+    fw --- mgmt["Management"]
+    fw --- res["Residential"]
+    fw --- iot["IoT"]
+    fw --- guest["Guest"]
+    fw --- core["CORE: AD and private services"]
+    fw --- lab["SANDBOX"]
+    fw --- media["MEDIA: local Jellyfin"]
+    fw -.->|Later HTTPS ingress| dmz["DMZ: reverse proxy"]
+    dmz -.->|Restricted backend via firewall| media
+    fw -.-> runner["AUTOMATION: later restricted execution"]
+    core -.->|Later scoped sync| cloud["Existing Entra ID / Microsoft 365"]
+    net --- cloud
+    subgraph isolated["Isolated experiments"]
+        bridge["No-uplink virtual network"] --- guests["Destructive test guests"]
     end
 ```
 
-**Placement and access.** CORE and SANDBOX are workload classifications, not physical hosts. MEDIA and DMZ are restricted operational zones, and AUTOMATION is a privileged infrastructure zone. All routed access is default-deny with explicit service exceptions. Controlled SANDBOX pilot clients may use operational AD/DNS only through approved paths; destructive identity and network tests use isolated infrastructure. Storage and cluster zones may be reserved for future use. Numeric IDs, addressing, allowed flows and VM placements belong in Document 04.
+Solid paths represent baseline network attachments; dotted paths represent later capabilities or restricted logical dependencies. Connections are not blanket firewall permissions. Existing Microsoft 365 remains independently accessible from any authorized device with internet connectivity; local AD synchronization is a later capability, not a runtime authentication dependency.
 
-### 2.3 Cluster Operations and Failure Boundaries
+## 3. Network and security architecture
 
-A shared cluster is an **optional scaling mode**, not a prerequisite for running CORE services. CORE and SANDBOX remain separate workload and network classifications, but cluster members share a management and configuration boundary.
+### 3.1 Network zones
 
-* **One host (`n = 0`):** Operate Proxmox standalone. CORE and SANDBOX can share the host with network, access, and resource separation.
-* **Two hosts (`n = 1`):** A cluster requires an explicit quorum strategy, potentially an independent QDevice. Otherwise, keep hosts standalone until justified.
-* **Three or more hosts (`n ≥ 2`):** A shared cluster is practical when hosts and network are qualified. Quorum depends on the number of voting members and a majority remaining available; node count alone does not guarantee workload availability.
-* **Host failure:** Services on a failed host may stop even while the cluster retains quorum. VM recovery or migration requires suitable compute, storage, networking, and (for automatic recovery) HA configuration.
-* **Cluster experiments:** Destructive Corosync, quorum, and management-plane testing belongs in a nested or separate disposable lab, not on a shared cluster hosting CORE.
+OPNsense owns inter-VLAN routing and stateful default-deny policy. Managed switches provide L2 transport; Proxmox connects each guest to its assigned VLAN or isolated virtual network. Carry only required VLANs on each trunk. Any future L3 routing must preserve equivalent policy enforcement.
 
-Shared/distributed storage (including Ceph), automatic HA, and host failover are not assumed for the initial build. Additional nodes do not replace independent backups.
-
-## 3. Network Architecture
-
-### 3.1 Network Segmentation
-
-| Zone | Purpose |
+| Zone | Responsibility |
 | --- | --- |
-| Management | Hypervisor, network equipment and monitoring administration |
-| CORE | Operational identity and private services |
-| SANDBOX | Development, testing and experimental workloads |
-| Residential | Personal workstations and household clients |
-| IoT | Restricted smart devices and media clients |
-| Guest | Internet-only guest devices, with client isolation |
-| DMZ | Internet-facing HTTPS reverse proxy |
-| MEDIA | Dedicated Jellyfin backend, separated from private applications |
-| AUTOMATION | Restricted CI/CD and automation execution |
-| Storage / Cluster | Reserved for future dedicated traffic if required |
-| VPN | Routed remote-administration access, not a physical VLAN |
-| Isolated Lab | Destructive experiments on a no-uplink virtual network |
+| Management | Hypervisor, switch, AP and monitoring administration |
+| CORE | Operational directory and private services |
+| SANDBOX | Controlled experimentation, isolated from CORE by default |
+| Residential | Personal workstations and household devices |
+| IoT | Restricted smart and media devices |
+| Guest | Internet-only clients with client isolation |
+| MEDIA | Dedicated Jellyfin backend |
+| DMZ | Later public HTTPS reverse proxy |
+| AUTOMATION | Later privileged, restricted execution |
+| VPN | Routed authenticated remote administration; not a physical VLAN |
+| Storage / Cluster | Reserved if dedicated storage or cluster traffic becomes necessary |
+| Isolated Lab | No-uplink virtual network for destructive testing |
 
-The firewall routes between deployed VLAN-backed zones under a default-deny policy. Storage and Cluster are optional reserved zones. No VPN or public-service access implies unrestricted access to internal networks.
+### 3.2 Principal trust boundaries
 
-### 3.2 Switching and Routing
-
-The network architecture will distinguish between switching, routing, and firewall enforcement.
-
-* **L2 switching:** Provides connectivity within VLANs and carries tagged VLANs between supported devices.
-* **L3 switching:** Provides the capability to route between networks, if required in future designs.
-* **Router/firewall:** Provides internet connectivity, inter-VLAN routing, and security policy enforcement.
-* **Proxmox virtual networking:** Connects virtual machines to their assigned VLANs or isolated virtual networks.
-* **Cluster network:** Carries low-latency Corosync communication between the wired Proxmox hosts; it is restricted to host management, not SANDBOX guest workloads.
-
-The initial design routes traffic between protected VLANs through the virtualized OPNsense firewall. Same-VLAN traffic is not subject to routed firewall policy; use host controls and separate security zones where isolation is required.
-
-This provides a consistent location for enforcing security policies.
-
-If inter-VLAN routing is later moved to an L3 switch, equivalent security controls must be implemented to prevent unintended access between network zones.
-
-### 3.3 Network Security
-
-The following security principles will apply:
-
-* SANDBOX must not have unrestricted access to CORE or Management; approved pilot AD/DNS flows are limited exceptions.
-* Guest devices cannot reach private networks. IoT devices may reach only explicitly approved services.
-* Public HTTPS terminates at the DMZ reverse proxy; only approved backend traffic reaches MEDIA. No direct public access to CORE, Management, or automation.
-* Automation identities and network access are scoped to approved targets; restricted deployment runners do not execute untrusted public workflows.
-* Experimental DNS and DHCP services must not affect operational or residential networks.
-* Management interfaces must be accessible only from authorized devices and identities.
-* Residential devices may access explicitly permitted CORE application services.
-* Internet access for SANDBOX must be controlled according to testing requirements.
-* Network experiments capable of disrupting shared infrastructure must use stronger isolation where necessary.
-* Additional hosts must not bridge experimental DHCP or DNS traffic into the residential network.
-* SANDBOX guest workloads must not gain access to Proxmox host or cluster administration; changes to shared management are treated as CORE-impacting changes.
-
-Firewall rules, VLAN IDs, subnets, routing configurations, cluster-management access, and switch-port assignments will be defined in the low-level design.
-
-### 3.4 Remote Access
-
-Remote infrastructure administration uses WireGuard on OPNsense with per-device credentials, split tunneling and restricted routes, subject to ISP reachability. Infrastructure management interfaces are not directly exposed to the public internet. Public authenticated media access uses a separate HTTPS path, not administrative VPN access.
-
-WireGuard keys provide device authentication, not native user MFA. Use MFA at supported administrative and business services; review the VPN authentication limitation in the security assessment. Local emergency management must remain possible without the gateway or AD. If direct inbound VPN is unavailable, evaluate an approved alternative before deployment.
-
-## 4. Compute and Virtualization
-
-### 4.1 Extensible Proxmox Environment
-
-Proxmox VE is the proposed hypervisor for physical compute hosts. The environment starts with one primary host and can expand by adding eligible hosts as capacity and engineering needs change.
-
-| Component | Role | Quantity |
+| Source | Approved purpose | Boundary |
 | --- | --- | --- |
-| Primary host (`pve-01`) | Initial compute and preferred CORE placement | 1   |
-| Additional hosts | Extra compute, preferred SANDBOX placement, and optional cluster members | `n ≥ 0` |
-| Virtual machines / containers | CORE and SANDBOX workloads | Variable, limited by available resources |
-| Hosted applications / services | Personal, business, and experimental capabilities | Variable, driven by requirements |
+| Authorized local admin / VPN | Manage approved systems | Scoped routes, device and administrative identities |
+| Residential clients | Internet and approved services | No blanket infrastructure access |
+| Authorized domain clients and SANDBOX pilots | Operational AD/DNS and scoped policy testing | Approved clients and service flows only; no general CORE access from SANDBOX |
+| IoT / Guest | Internet and approved IoT services | Guest cannot access private networks; prevent ISP Wi-Fi bypass |
+| Internet | Administrative VPN; later authenticated media | Only approved VPN/public HTTPS ingress; HTTPS terminates in DMZ; no direct management or CORE exposure |
+| DMZ | Media proxy to Jellyfin | Approved backend only; no operational directory access |
+| AUTOMATION | Validate and deploy approved configuration | Scoped targets, permissions and trusted execution only |
 
-The dedicated former desktop has 16 GiB RAM, six physical cores / twelve threads and an existing 2 TB HDD. The Acer starts with the existing HDD for system and VM storage. An SSD is an optional performance upgrade. Independent backup storage is required before protected use. Older laptops and a potential larger server are optional; neither is assumed available for initial capacity. Hardware and network qualification remains required.
+Same-VLAN traffic does not pass through the routed firewall; separate additional trust zones or apply host controls where necessary. Prevent experimental DHCP/DNS leakage and hypervisor/cluster administration from guest workloads. Numeric VLANs, addresses, allowed flows and IPv6 enforcement are specified in Document 04.
 
-The environment may remain standalone until cluster membership is beneficial and technically sound. If clustering is enabled, host names, quorum design, and membership will be documented in low-level design and inventory rather than fixed by this HLD.
+OPNsense supplies household DHCP and general DNS; domain members use AD-integrated DNS, which forwards non-authoritative queries to OPNsense. Ordinary household clients do not require AD.
 
-### 4.2 Additional Node Qualification
+### 3.3 Remote access and administration
 
-Before joining the cluster, each additional computer must be evaluated for:
+Use WireGuard on OPNsense with per-device keys, split tunnelling and restricted management routes. WireGuard authenticates devices, not native user MFA; require MFA at supported administrative and business services and document the residual limitation. No direct public management interfaces. Media ingress is a separate access path, not a management VPN.
 
-* Hardware virtualization support, CPU compatibility, memory, and storage health.
-* Reliable wired Ethernet and stable, low-latency cluster communication.
-* Safe continuous operation, cooling, power restoration, and disabled sleep/hibernation.
-* Compatible Proxmox releases and sufficient capacity for assigned workloads.
+Qualify ISP bridge/passthrough, NAT, inbound connectivity, upload bandwidth and IPv6 policy before reliance; evaluate approved alternatives if direct inbound access is unavailable. Retain physical console and secured same-VLAN emergency management with independent local credentials; neither can require AD or functioning gateway routing. Separate standard, privileged and service identities; a dedicated hardened administrative VM is optional.
 
-Laptops are intended to remain powered on, but that operating assumption must be validated. Adding any node requires reviewing cluster quorum and shared operational risk.
+## 4. Compute and storage
 
-### 4.3 Workload Placement and Availability
+### 4.1 Virtualization and capacity
 
-CORE should normally run on the primary host, with additional nodes used predominantly for SANDBOX. If capacity, reliability, and security justify it, either environment may have workloads on other eligible hosts. **Network zones and access controls remain the actual separation boundaries**, regardless of placement.
+Proxmox VE runs Windows/Linux workloads; Docker Compose runs inside role-separated Linux VMs, not on the hypervisor. Use separate VMs where privilege, operating system, maintenance or recovery boundaries differ. Persistent application state lives outside disposable containers.
 
-The number of VMs or application instances is not predetermined. Placement and resource reservations will be based on live capacity, workload criticality, licensing, and the need to protect CORE from experimental contention.
+- Start standalone; add eligible hosts only when measured capacity, resilience, or a learning objective justifies them.
+- Prefer primary-host placement for CORE and additional hosts for SANDBOX where available. Placement alone is not isolation.
+- Reserve host and FOUNDATION/CORE resources; limit or stop discretionary SANDBOX workloads first. Admit each workload only against approved concurrent CPU, RAM, disk and service-health thresholds, or a documented approved exception; avoid intentional RAM overcommit.
+- Qualify upgrades, GPU acceleration and new hosts before assuming capacity. Measure contention, storage latency and service performance; use a separate failure domain for destructive host or network experiments.
+- Document expected operational or learning benefit, acquisition and recurring cost before buying hardware, software or subscriptions. Reassess capacity and risk when demand or equipment changes.
 
-A shared Proxmox cluster is one administrative failure domain. CORE-impacting changes to the cluster require controlled validation; destructive infrastructure experiments use a separate lab. Local VM storage is acceptable initially, and no HA, shared storage, Ceph, or live migration capability is assumed without design and verification.
+### 4.2 Optional clustering
 
-### 4.4 Scaling decisions
+A shared cluster provides common management, not automatic availability. Two-node clustering requires an explicit quorum strategy (potentially an independent QDevice); three or more voting members still require a surviving majority and qualified networks. Qualify virtualization, CPU/storage, wired cluster communications, cooling and continuous power behaviour. Keep unqualified or independent hosts standalone.
 
-| Observed need | Architecture response | Decision criteria |
-| --- | --- | --- |
-| A new service fits an existing VM | Add the application or container in its existing zone | Compatible privileges, maintenance windows, resource headroom, and recovery needs |
-| A workload needs a separate OS, privilege boundary, or update schedule | Place a new VM on an eligible host | The guest fits after reserving resources for CORE and the hypervisor |
-| Experimental load competes with operational services | Limit or stop experimental guests, then consider a qualified additional host | Measure memory pressure, CPU contention, disk latency, and free storage during normal CORE use |
-| Several hosts need common administration | Evaluate clustering for eligible hosts | Review management connectivity, quorum, maintenance behaviour, and recovery |
-| Media or persistent data growth exceeds disk capacity | Expand the appropriate storage tier and independently size protected data backups | Check growth rate, backup duration, and time to restore required data |
+Local VM storage is acceptable initially. No HA, live migration, failover, RAID, Ceph or shared storage is assumed; each requires separate qualification or design. Surviving cluster quorum does not recover a failed host's guests without independent recovery or suitable HA configuration. Additional nodes do not replace independent backups.
 
-### 4.5 Environment Classification
+### 4.3 Storage
 
-CORE and SANDBOX classify workloads by purpose, data importance, and allowed access. They do not correspond to one fixed physical host, one VM, or a required VM count. Workloads can be added, removed, or promoted without changing this architecture, provided isolation, resource, and operational requirements remain satisfied.
+Use qualified local storage: initial ext4 host filesystem and LVM-thin VM pool on the existing HDD; prefer SSD system/VM storage and separate bulk media capacity when qualified. The original 16 GiB resource budget is tight for concurrent baseline workloads; the LLD sizing and measured admission gates determine which workloads can run together. Do not assume the available upgrades solve this until qualified. Monitor thin-pool capacity and avoid deliberate overprovisioning. Media files live on a separate data volume, with read-only playback access where practical. A future NAS is optional; protect application configuration and metadata independently of replaceable media.
 
-## 5. Identity and Endpoint Architecture
+## 5. Identity and application architecture
 
-### 5.1 Microsoft Cloud Identity
+### 5.1 Identity and endpoints
 
-Deblois Tech currently uses **Microsoft 365 Business Basic (no Teams)**.
-
-The existing Microsoft tenant will remain the operational cloud identity environment.
-
-Current licensed capabilities include:
-
-* Microsoft Entra ID Free.
-* Exchange Online business email.
-* Microsoft 365 web and mobile productivity services.
-* OneDrive and SharePoint.
-* Basic cloud identity and authentication administration.
-
-Existing business accounts will remain cloud-managed during initial deployment.
-
-The local infrastructure must not become a required dependency for normal Microsoft 365 authentication and email access. Cloud-only privileged and emergency accounts remain independent of local AD and synchronization.
-
-Advanced Microsoft Entra licensing features and full Microsoft Intune management are not included in the current subscription.
-
-These capabilities may be introduced later when justified.
-
-Use separate daily-use and privileged accounts. Enable MFA for business access where supported and scope service accounts to their assigned tasks. Keep a cloud-managed administrative recovery path independent of the home lab. A dedicated hardened administrative VM is a progressive security improvement, subject to compute and licensing; trusted physical endpoints and hypervisor security remain necessary.
-
-### 5.2 Operational Active Directory
-
-One permanent operational AD DS forest and domain resides in CORE, initially with one domain controller and AD-integrated DNS. It supports managed Windows workstations, OUs, security groups, GPOs and PowerShell administration. Use separate standard, privileged and service identities, role-based group assignments and scoped delegation. Production Windows licensing and CAL requirements must be satisfied before operational use.
-
-### 5.3 Identity Engineering and Testing
-
-Routine identity and GPO experiments use dedicated pilot OUs, test users and test computers within the operational domain. Pilot permissions and policies are scoped to those objects; domain-wide changes remain privileged and require controlled review. OUs are administrative boundaries, not independent security or failure domains. Destructive directory, DNS or domain-wide tests use temporary isolated domains with separate credentials and no synchronization to the real cloud tenant. Shared-domain risk is explicitly accepted for controlled low-risk learning.
-
-### 5.4 Hybrid Identity
-
-Hybrid identity is a required long-term capability, not a prerequisite for every initial workload. Operational AD is authoritative for synchronized accounts; Microsoft Entra remains authoritative for cloud-only identities. Password Hash Synchronization supports cloud authentication during local outages. Synchronize eligible ordinary operational users from approved OUs; exclude privileged, service and test identities by default. Cloud-only emergency and administrator accounts must remain independent. Assign paid Microsoft 365 licenses deliberately, separately from identity creation.
-
-Microsoft Entra Cloud Sync is the preferred synchronization technology, subject to current supported features, agent requirements and compatibility with the required hybrid device identity. If it cannot meet the approved requirements, evaluate a supported alternative before deployment. Existing tenant account matching, UPNs, attributes and synchronization scope require careful validation using an explicitly scoped unlicensed pilot identity before operational integration. Destructive cloud identity tests must not use the operational tenant.
-
-### 5.5 Endpoint Management
-
-| Device relationship | Role in this design |
+| Component | Design |
 | --- | --- |
-| AD domain join | Local Windows computer identity, authentication and GPOs; validate with controlled pilot objects. |
-| Microsoft Entra join | Cloud directory device identity; distinct from local AD domain join. |
-| Hybrid join | Operational Windows devices joined to AD and registered with Entra; required long-term, subject to compatibility. |
-| Intune enrollment | Optional Windows and mobile management/compliance capability; evaluate licensing separately from device identity. |
+| Microsoft 365 / Entra ID | Retain existing tenant, domain, Business Basic (no Teams) and Entra ID Free. Manage existing accounts in cloud during initial deployment. |
+| Operational AD DS | One permanent domain/forest in CORE; initially one DC with AD-integrated DNS. Support managed Windows clients, OUs, groups, GPOs and PowerShell administration. |
+| Identity pilots | Scoped OUs, test accounts and computers for low-risk AD/GPO changes. OUs are administrative boundaries, not security or failure isolation. Destructive/domain-wide tests use isolated temporary domains and separate credentials; no synchronization to the real tenant. |
+| Hybrid identity (required later) | AD authoritative for scoped synchronized ordinary users; Entra authoritative for cloud-only identities. Password Hash Synchronization supports independent cloud authentication. Exclude privileged, service and test identities by default; assign paid licenses deliberately. |
+| Sync technology | Prefer Entra Cloud Sync subject to supported agent, user and hybrid device capabilities; evaluate supported alternative if unsuitable. Qualify tenant account matching and scoped unlicensed pilot before operational synchronization. |
+| Device identity | AD domain join for local management; hybrid AD/Entra identity required later. Entra join is distinct. Intune enrollment and advanced policies remain optional and licence-dependent. |
 
-Advanced Entra policies and Intune remain optional, licence-dependent future capabilities. Preserve the existing Microsoft 365 service and independent cloud recovery path.
+Cloud-only privileged and emergency accounts remain independent of AD and sync; do not use the operational cloud tenant for destructive tests. Local infrastructure outages must not prevent ordinary Microsoft 365 authentication or business email access over a working independent internet connection. Windows licensing and CALs require qualification before permanent operational use.
 
-## 6. Application Architecture
+### 5.2 Applications
 
-### 6.1 Operational Applications
+| Capability | Selected design |
+| --- | --- |
+| Local media | Jellyfin in dedicated Linux VM in MEDIA |
+| Remote media (required later) | Internet → firewall → HTTPS reverse proxy in DMZ → restricted MEDIA backend |
+| Private applications (should) | Separate operational Linux/Windows workloads in CORE |
+| Container hosting | Docker Compose inside role-separated Linux VMs |
+| Business email and productivity | Existing Microsoft 365 cloud services |
 
-| Capability | Selected or intended technology | Environment |
+Use independent Jellyfin application accounts, no operational AD connectivity or reused directory credentials. Trusted private or isolated SANDBOX applications may be used for LDAP/SSO learning. Public media requires verified ISP reachability, TLS, security and sufficient media/upload performance. Prefer direct play on constrained hardware; qualify transcoding and GPU use before reliance.
+
+## 6. Availability and recovery
+
+No initial physical redundancy or automatic failover is assumed.
+
+| Failure | Impact | Mitigation / accepted limitation |
 | --- | --- | --- |
-| Authenticated media streaming | Jellyfin in a dedicated Linux VM | CORE / MEDIA |
-| Public media ingress | HTTPS reverse proxy | DMZ |
-| Internal applications | Separate private Linux or Windows workloads | CORE |
-| Business email and productivity | Microsoft 365 | Cloud CORE |
+| Primary host or system disk | Local workloads, routing and VPN unavailable | Independent backups, physical console; emergency router restores household internet only; compatible recovery compute not guaranteed |
+| OPNsense | Routed access and household DNS/DHCP/internet | Local break-glass and protected firewall configuration; manual household fallback |
+| Switch / AP | Wired / wireless connectivity affected | Physical access; no initial device redundancy |
+| Operational DC | Local AD, domain DNS and GPO; sync affected | Supported AD recovery; household general DNS and cloud authentication remain independent |
+| Sync agent / WAN | Directory updates delayed; internet-dependent services may be unreachable locally | Previously synchronized cloud authentication remains independent of local identity; cloud-only recovery accounts, missed-sync alerts |
+| Reverse proxy / media disk | Remote media / library unavailable | Restore protected metadata/config; replaceable movies excluded from backup |
+| Local monitoring failure | Internal visibility / alerts lost | Later independent heartbeat and notification |
+| Site loss | Local compute and attached backups may both be lost | Initial site-loss risk accepted; required later encrypted off-site recovery |
+| Git / runner / state service | Automated changes unavailable | Running services continue; rebuild tooling and reconcile from protected state/config |
 
-Authorized local and internet users can access Jellyfin through controlled paths. The reverse proxy is the public HTTPS entry point, and its backend access is restricted to the media service. Jellyfin is isolated from private application and identity workloads; use independent local application accounts, no operational AD connectivity or reused directory credentials. LDAP/SSO learning is permitted in trusted internal applications or isolated SANDBOX services with test identities. Public reachability, TLS and media capacity depend on ISP connectivity and security validation. Photo management is outside current scope.
+### 6.1 Emergency household continuity
 
-### 6.2 Container Hosting
+```mermaid
+flowchart LR
+    isp["Working ISP connection"] --> router["Original ISP router in routing mode"]
+    router --> household["Basic household internet"]
+    protected["Protected infrastructure"] -.->|Remains isolated| host["Unavailable Proxmox / OPNsense"]
+```
 
-Docker and Compose are the initial application platform, running within Linux VMs rather than directly on the hypervisor. Separate public-facing media, private operational containers and experimental containers by VM and network role. Persist application configuration and data outside disposable container instances. Media storage is a separate data volume with read-only access from the playback container where practical.
+This is manual continuity, not redundant routing. Before cutover, validate original router mode, cabling, DHCP/Wi-Fi and isolation; target basic internet restoration in 15 minutes under working ISP/router conditions. Provide offline instructions usable by a nontechnical household member without privileged credentials. Full infrastructure recovery remains separate. If the host, gateway or ISP is unavailable, remote administration may also be unavailable; on-site intervention may be required. No remote hardware management or unattended failover is assumed.
 
-### 6.3 Future Application Platforms
+### 6.2 Backup architecture
 
-Infrastructure provisioning, configuration automation, CI/CD and monitoring are required long-term capabilities. Kubernetes and self-service provisioning remain future maturity objectives, initially developed in SANDBOX. Neither is required for the initial operation of CORE applications. Workload counts and deployment timing depend on capacity, security and operational value.
+Use independent external backup storage initially; separate physical Proxmox Backup Server is the preferred optional enhancement. Add encrypted off-site copies of irreplaceable data in required later maturity (3-2-1 target).
 
-## 7. Storage and Backup Architecture
+Protect VM and application state, metadata, supported AD recovery material, host/firewall configuration and automation state. Replaceable movies are excluded. Snapshots and extra cluster nodes are not backups. A connected external drive does not protect against all ransomware or site loss; disconnect/rotate where practical without violating recovery objectives.
 
-### 7.1 Storage
+Each protected service needs RPO/RTO, independent recovery instructions, credentials/keys accessible without Proxmox or AD, and demonstrated restoration before reliance. Document 04 defines targets (conditional on recovery resources) and retention; Document 07 defines verification evidence. Rebuild on qualified hardware from reviewed configuration and independent recovery data; reaccept affected capabilities after relocation against approved recovery targets.
 
-On the Acer, host and guest volumes share the existing physical HDD. Keep replaceable media logically separate from protected state. On a qualified replacement server, prefer SSD system/VM storage and a bulk tier when available. Initial VM storage uses LVM-thin, with ext4 for host and bulk media filesystems. Avoid deliberate storage overprovisioning and monitor pool capacity. No RAID, Ceph, NAS, or shared-storage availability is assumed. A future NAS may replace local media storage if justified.
+## 7. Automation and observability
 
-Persistent data is independent of disposable containers. Use a separate media virtual disk and guest filesystem rather than placing movie files inside the container image. Detailed capacities and mount specifications belong in Document 04.
-
-### 7.2 Backup and Recovery
-
-Use an independent external HDD initially, a separate physical Proxmox Backup Server as the target, and required later encrypted off-site copies for irreplaceable data (3-2-1 target). Initial site-level loss risk is accepted until that enhancement is delivered. Keep recovery material retrievable without the primary host or local identity infrastructure. The attached external drive is a separate storage medium, not complete protection against ransomware or site loss. Disconnect it when practical without compromising recovery targets.
-
-Protect important VM and service configuration, application metadata, supported AD recovery material, firewall and Proxmox configuration, and automation state. Replaceable movie files are excluded from backups by agreement. Each operational service requires documented RPO/RTO targets and tested recovery; detailed retention and targets are in Document 04. A short firewall recovery target depends on replacement compute or a viable household fallback.
-
-VM snapshots assist short-term rollback but do not replace backups. Additional cluster members do not themselves provide independent backup or automatic recovery. Documented restoration and acceptance evidence are required before relying on the affected services.
-
-## 8. Infrastructure Automation and Monitoring
-
-### 8.1 Engineering Toolchain
+### 7.1 Automation architecture
 
 | Technology | Responsibility |
 | --- | --- |
-| Git / GitHub | Authoritative desired configuration, version history and review |
-| Terraform / OpenTofu | Infrastructure provisioning and controlled teardown |
-| Ansible | Repeatable, idempotent configuration management |
-| PowerShell | Windows and Active Directory automation |
-| Python / Bash | Specialized scripting, integrations and tools |
-| Docker Compose | Container application definitions |
-| GitHub Actions | Validation and approved deployment orchestration |
-
-Separate FOUNDATION, CORE and SANDBOX provisioning configurations, state, and permissions; FOUNDATION groups critical shared services and is not a third operational environment. Use protected independent remote state with locking, encryption and recovery history. Backend selection remains open. Git defines desired state; emergency manual changes are permitted with subsequent reconciliation.
+| Git/GitHub | Reviewed authoritative desired configuration, history and change approvals |
+| Terraform / OpenTofu | Repeatable provisioning and controlled teardown |
+| Ansible | Idempotent configuration management |
+| PowerShell; Python/Bash | AD/Windows administration; integration and specialized automation |
+| Docker Compose | Application deployment definitions |
+| GitHub Actions | Validation and controlled orchestration |
 
 ```mermaid
-flowchart TD
-    public["Public monorepo: docs, inventory and code"] --> validate["GitHub-hosted validation"]
-    public -->|Reviewed pinned revision| approve["Authorized local execution or isolated trusted workflow"]
-    protected["Protected inputs and credentials"] --> approve
-    approve --> runner["Restricted self-hosted Linux runner"]
-    runner --> foundation["FOUNDATION"]
-    runner --> core["CORE"]
-    runner --> sandbox["SANDBOX"]
-    runner --> state["Protected remote state"]
+flowchart LR
+    git["Public monorepo"] --> ci["GitHub-hosted validation"]
+    git -->|Reviewed pinned revision| approved["Authorized local execution or isolated trusted workflow"]
+    inputs["Protected inputs and credentials"] --> approved
+    approved --> exec["Scoped execution context"]
+    exec --> f["FOUNDATION"]
+    exec --> c["CORE"]
+    exec --> s["SANDBOX"]
+    exec --> state["Protected remote state"]
 ```
 
-Cloud runners perform static validation; privileged plans and deployments execute only through an authorized local process or isolated trusted runner over approved internal paths. No public repository workflow runs on the privileged self-hosted runner. A private execution repository is optional only if needed for restricted GitHub workflow orchestration; otherwise use reviewed pinned code locally. Do not expose management; scope credentials and approvals. Validate repeatability, pin and review dependencies, detect updates automatically where supported, explicitly approve operational deployment and maintain rollback.
+Separate FOUNDATION, CORE and SANDBOX configurations, credentials, state and permissions; use independent protected remote state with locking, encryption and recoverable history (backend selection open). No privileged self-hosted runner registered to the public repository; only authorized local execution or an isolated trusted workflow may plan/deploy with protected inputs. A private execution repository is optional if needed. Pin/review dependencies, detect updates where supported, run automated infrastructure/configuration validation and idempotence checks, approve operational changes and retain rollback and reconciliation paths. Record affected configuration, approval and rollback reference in Git or the change record; reconcile emergency manual changes afterwards.
 
-### 8.2 Monitoring
+Promote reviewed configurations and release artifacts, not disposable experimental VMs: develop in SANDBOX → validate functionality, isolation and recovery → approve → deploy separately to CORE → verify → operate. Scoped AD pilots are the controlled exception; destructive identity experiments remain isolated.
 
-Use Prometheus for metrics, Grafana for dashboards, Loki for centralized logs, Alertmanager for alert delivery, and compatible exporters/agents. Monitor physical resources, hypervisor and guests, network equipment, DNS, authentication, synchronization, backups and applications. Combine internal metrics/logs with black-box functional checks, including media availability. Host the monitoring stack in a dedicated internal VM when capacity permits; use an independent external heartbeat monitor to detect loss of the local monitoring path. An alert indicates loss of service or communication, not necessarily the exact root cause. Retention, intervals and thresholds are detailed design or operational parameters.
+Maintain authoritative as-built system inventory, IPAM and service dependencies alongside the design, system records, runbooks and recovery evidence. Publish reviewed non-sensitive design, inventory and code in one public monorepo; keep credentials, sensitive identifiers/logs, live WAN endpoints, protected configurations, state/plan files and recovery material outside public Git. Review combined disclosure and history; repository structure and execution controls are specified in Document 04.
 
-### 8.3 Professional portfolio and repository architecture
+### 7.2 Observability
 
-Maintain one authoritative public monorepo, `deblois-infra`, with five main directories: `engineering/` for Documents 01–07; `inventory/` for reviewed actual infrastructure records; `systems/` for as-built technical documentation; `operations/` for runbooks, verification evidence and incident records; and `executable-infrastructure/` for code, configuration and engineering tools. GitHub workflow and issue-template files remain in root `.github/`. Keep reusable templates beside their corresponding records. Record significant design decisions in the relevant engineering documents and existing change register; use Git and issues for history rather than a separate decision directory. The root README introduces the project and contains the generated implementation dashboard, with links to technical documentation and measured outcomes. The tracker is a self-contained tool under `executable-infrastructure/implementation-tracker/`; it derives readiness from reviewed dependencies and GitHub issue states without access to live infrastructure. Embedded design diagrams stay in HLD and LLD.
+Initial baseline includes health checks, documented changes and recovery. Required later maturity uses Prometheus metrics, Grafana dashboards, Loki logs and Alertmanager with supported agents/exporters and functional black-box checks. Monitor resource headroom, service/DNS/authentication availability, sync, backup status and application health. Use a dedicated internal monitoring VM when qualified and an external heartbeat/notification path independent of the local monitoring VM, local identity and site connectivity to detect loss of the local monitoring or site communication path. An alert does not by itself prove root cause.
 
-Public by default, restricted by necessity. Reviewed actual RFC 1918 infrastructure addresses, VLANs, role hostnames, infrastructure hardware/VM/service inventory, port-role mappings, non-sensitive desired configuration and sanitized evidence may be published. Exclude credentials, recovery codes, private keys, state/plan files, raw backups, personal identifiers (including client MACs and serial numbers), sensitive account/tenant identifiers, live WAN endpoints and sensitive ingress details, unredacted logs and exploit-enabling unresolved weaknesses. Review combinations of otherwise innocuous data; never rely on address secrecy as an access control. Store restricted material outside the public repository in appropriate protected storage; create a private repository only for a demonstrated need for restricted version-controlled material.
+Kubernetes and self-service provisioning are future learning objectives, initially in SANDBOX; neither is required for CORE operation.
 
-Use the public monorepo for reviewed non-sensitive configuration; inject restricted inputs at execution. Keep hosted validation separate from privileged deployments. Do not split components into repositories unless independent releases, ownership, access boundaries or reuse justify it. The detailed layout and publication rules are in Document 04.
+## 8. Architecture decisions and review
 
-## 9. SANDBOX-to-CORE Service Promotion
+### 8.1 Significant decisions and trade-offs
 
-SANDBOX provides an environment for safely developing and validating infrastructure capabilities before operational deployment.
+The following records the approved selections and compares plausible alternatives for review. It does not claim a formal comparative benchmark or new approval.
 
-The preferred approach is to promote **validated configurations, automation, and application releases**, rather than move experimental machines directly into CORE. This also applies to experiments hosted on optional additional nodes: operational instances are deployed separately into CORE, rather than reclassifying disposable SANDBOX VMs.
+| Selected approach | Alternative / comparison | Rationale | Trade-off / condition |
+| --- | --- | --- | --- |
+| Dedicated standalone Proxmox; optional cluster | Immediate multi-host cluster or alternative hypervisor | Reuse existing foundation, integrated VM management and consistent automation interfaces; expand only when needed | Shared-host outage; cluster requires quorum and storage/network design; alternatives may be evaluated in SANDBOX |
+| Virtualized OPNsense | Physical firewall or capable router | Reuse compute; centralized policy and network learning | Host outage affects internet; independent ISP-router fallback |
+| VLAN routing at firewall | L3 switch routing | Consistent default-deny enforcement | Gateway throughput/dependency; preserve equivalent security if moved |
+| Role-separated VMs and Docker inside guests | Containers on hypervisor, one shared application VM or VM-only application installs | Container packaging without conflating public/private/experimental privileges, maintenance and recovery | More guest resource overhead; admit against capacity |
+| Local storage and independent backup | Immediate RAID/shared/distributed storage | Reuse qualified storage and prioritize independent recovery before complexity or availability enhancements | Single-disk failure accepted; backup/restore required |
+| One operational AD domain with scoped pilots | Permanent duplicate lab domain | Practical real endpoint management and learning without full duplicate infrastructure | Shared-domain risk; isolate destructive tests |
+| PHS-based hybrid identity | Cloud-only identity or local-dependent authentication | Meet hybrid learning and business-cloud independence requirements | Sync compatibility, matching and licensing must pass qualification |
+| DMZ proxy and independent media accounts | Direct public backend / shared AD credentials | Limit public compromise blast radius | Extra component and TLS operations; public access gated |
+| Public Git, protected private execution and separated state | Privileged public workflows / shared state | Portfolio transparency with controlled changes | Requires deliberate approvals, secret/state protection and drift reconciliation |
+| Local observability plus independent heartbeat | Local-only monitoring | Detect complete local monitoring/site loss | External alert indicates loss of communication, not exact fault |
 
-### 9.1 Service Promotion Process
+### 8.2 Qualification and lifecycle handoff
 
-```mermaid
-flowchart TD
-    IDEA["Approved Requirement or Change"]
-    DEVELOP["Develop in SANDBOX"]
-    VERIFY["Validate Functionality, Security, and Recovery"]
-    GATE{"Validation Passed?"}
-    DEPLOY["Deploy Approved Configuration into CORE"]
-    CONFIRM["Verify Operational Deployment"]
-    OPERATE["Monitor and Maintain"]
-
-    IDEA --> DEVELOP
-    DEVELOP --> VERIFY
-    VERIFY --> GATE
-    GATE -->|"No"| DEVELOP
-    GATE -->|"Yes"| DEPLOY
-    DEPLOY --> CONFIRM
-    CONFIRM --> OPERATE
-```
-
-### 9.2 Promotion Principles
-
-Before a capability becomes operational:
-
-* Required functionality must be verified.
-* Security and access controls must be reviewed.
-* Relevant configuration and dependencies must be documented.
-* Important data must have an appropriate recovery method.
-* Deployment and rollback procedures must be established where necessary.
-
-### 9.3 Example — Application Promotion
-
-A Jellyfin deployment may begin in SANDBOX using temporary test media.
-
-Once validated, its approved application configuration can be deployed into a separate CORE environment with operational storage and access controls.
-
-Experimental workloads will not receive unrestricted access to operational media or application data.
-
-### 9.4 Example — Active Directory
-
-Low-risk GPO, group, OU and PowerShell changes are validated using scoped pilot objects in the operational AD domain. Promote reviewed policy and automation to the intended operational OUs only after validation. Domain-wide or destructive experiments require a separate temporary isolated domain and separate credentials; never promote disposable domain controllers into operational use. This approach balances practical identity engineering with acknowledged shared-domain risk.
-
-## 10. Architecture Decisions and Constraints
-
-### 10.1 Approved Architecture Decisions
-
-| Decision | Rationale |
+| Unresolved qualification | Required resolution before reliance |
 | --- | --- |
-| Dedicated bare-metal Proxmox; one primary plus `n` optional hosts | Predictable base and scalable compute |
-| Optional clustering with explicit quorum design; no HA or Ceph assumed | Avoid unsupported availability claims |
-| CORE preferred on primary; SANDBOX preferred on optional hosts | Placement preference, not a security boundary |
-| Shared management plane and constrained resources treated as critical | Limits experimentation impact on operational services |
-| Virtualized OPNsense with dedicated WAN/LAN interfaces | Central policy enforcement using existing compute; accept household outage dependency |
-| Default-deny VLAN routing with distinct DMZ, MEDIA and AUTOMATION zones | Reduce access and compromise blast radius |
-| One operational AD domain with scoped pilots and optional isolated test domains | Practical identity engineering with explicitly managed shared-domain risk |
-| Required hybrid identity with cloud authentication independence | Preserve Microsoft 365 and learn hybrid administration |
-| VPN-only management; restricted HTTPS media ingress | Separate administrative and user-facing exposure |
-| Qualified local storage, optional tiering, independent backups and future separate PBS | Match performance and recovery needs without assuming redundant hardware |
-| Docker in role-separated Linux VMs; Kubernetes later | Establish application fundamentals with clear boundaries |
-| Git-based desired state, separated IaC environments and protected remote state | Repeatable changes and reduced automation blast radius |
-| Internal observability and external heartbeat | Detect both partial service failures and loss of the local monitoring path |
-| One public monorepo with reviewed actual inventory; restricted fields only as needed | Demonstrate engineering work without exposing sensitive details |
+| Hardware, capacity and storage | Qualify primary host, NICs, switch/AP, storage health, backups and concurrent workload thresholds; assess additional hosts/upgrades only if selected. (G-01–06, G-09, G-15/16/18 where applicable.) |
+| ISP and continuity | Verify handoff, NAT/IPv6, VPN and public-media feasibility separately; validate household fallback and offline recovery instructions before cutover. (G-07, G-10.) |
+| Identity and licensing | Verify Windows/CAL entitlements, tenant capabilities, synchronization/device matching and independent cloud recovery. (G-08, G-11.) |
+| Security | Validate routed and same-zone controls, media isolation, VPN limitations, privileged execution and disclosure review. |
+| Recovery | Size storage, verify protected credentials and supported restores; qualify encrypted off-site target before later maturity acceptance. (G-03, G-17.) |
+| Automation and monitoring | Qualify provider/backend, lock/restore, scoped execution, dependency validation, exporters and independent alerts. (G-12–14.) |
 
-These decisions are approved design intent. Hardware, ISP, licensing, capacity, security and compatibility qualification remain required before implementation. Detailed decision history is retained in Document 04.
+Document 04 owns the detailed specifications; [Document 05](05-design-security-risk.md) owns risk treatment and acceptance; Document 06 owns delivery gates and sequencing; [Document 07](07-plan-verification-acceptance.md) owns acceptance criteria and evidence. Do not treat this HLD as proof of verified capacity, recovery or operational readiness.
 
-### 10.2 Current Constraints
+### 8.3 Requirements coverage — v0.9
 
-* One dedicated former desktop with 16 GiB RAM and an existing 2 TB HDD. SSD and backup disk are proposed, not verified acquisitions.
-* Older laptops are available for assessment. Their usable capacity, wired connectivity, and suitability for continuous operation remain open.
-* Limited initial hardware budget.
-* Existing residential networking infrastructure; virtualized gateway creates a shared availability dependency.
-* Microsoft 365 Business Basic (no Teams) subscription.
-* No confirmed Windows Server production licensing.
-* Potential upcoming relocation.
-* Single primary infrastructure administrator.
-* No guaranteed physical redundancy.
-
-## 11. Remaining Qualification Gates
-
-The high-level design has been reconciled with the approved detailed design. The following items are not confirmed implementation facts:
-
-| Gate | Required resolution |
+| Requirement IDs | Architectural coverage |
 | --- | --- |
-| Hardware and capacity | Confirm NIC mapping, switch/AP features, storage acquisition, supported guest sizing and workload concurrency. Qualify optional compute only if adopted. |
-| ISP | Confirm handoff, bridge/passthrough, inbound reachability or approved alternative, IPv6 and upload capacity. |
-| Identity and licensing | Verify supported Windows licensing/CALs, Entra sync and hybrid join compatibility, tenant matching, and recovery accounts. |
-| Security | Review public media ingress, VPN authentication, shared-domain risk, network enforcement, and privileged runner trust. |
-| Backup | Size/acquire independent storage, verify supported AD backup/restore and household gateway fallback. |
-| Automation and monitoring | Select compatible IaC provider/backend and supported agents; validate approval enforcement and independent alerts. |
-| Portfolio | Review public documents, code and history for disclosure; permit reviewed non-sensitive operational values; restrict sensitive fields. |
+| FR-001, FR-032 | §2, §4 — virtualization and optional common management |
+| FR-002, FR-003, FR-005 | §2–3 — segmentation, pilots, isolation and remote administration |
+| FR-004 | §1, §7 — authoritative as-built inventory, IPAM and service dependencies |
+| FR-006–009, FR-025–031 | §3, §5 — AD, endpoints, hybrid/cloud identity, privilege separation and optional advanced policies |
+| FR-010, FR-012–014 | §3–6 — media, persistent data, backup and private applications |
+| FR-011 | §1 — retired; photo management excluded |
+| FR-015–019 | §4, §7 — repeatable configuration/provisioning, protected Git/CI/CD and containers |
+| FR-020–021 | §7 — future Kubernetes and self-service |
+| FR-022–024 | §6–7 — monitoring, controlled changes and restoration |
+| NFR-001–005 | §2–5, §7 — isolation, privileges, secrets and approved authentication |
+| NFR-006–008 | §6 — independent recovery, measured targets and household fallback |
+| NFR-009–011 | §7 — idempotence, change records and reviewed documentation |
+| NFR-012–014 | §1–2, §4, §6, §8 — capacity admission, rebuild/relocation and justified expenditure |
+| CON-001–003, CON-008–010 | §2, §4, §6, §8 — qualify available hardware, limited expenditure, no assumed redundancy, relocation and media exclusion |
+| CON-004–007 | §1, §5, §6, §8 — existing tenant/license, Windows entitlement and single-operator constraints |
 
-These are readiness conditions, not instructions to build. Detailed design specifications are in Document 04; Documents 05–07 will address risk, implementation and acceptance.
+Coverage is architectural, not evidence of acceptance. Requirement priorities and all applicable acceptance assertions remain governed by Documents 02 and 07; no requirement or risk acceptance is changed by this revision. Review annually or when requirements, major decisions, capacity, risk or relocation materially change. Git history records revisions.
 
-## 12. Requirements and design review
-
-| Requirement IDs (Specification v0.5) | Architecture coverage |
-| --- | --- |
-| FR-001–005, FR-032 | Sections 2–4: compute placement, controlled access, inventory, pilot exceptions, remote administration and optional centralized management. |
-| FR-006–009, FR-025–031 | Sections 5 and 9: operational AD, scoped pilots, hybrid identity, independent cloud access and optional endpoint capabilities. |
-| FR-010, FR-012–014 | Sections 3, 6 and 7: authenticated media ingress, private applications, persistent data and independent recovery. |
-| FR-011 | Retired; photo management excluded. |
-| FR-015–019 | Sections 6 and 8: containers, repeatable provisioning, automation, validation and controlled CI/CD. |
-| FR-020–021 | Future Kubernetes and self-service capability; detailed design deferred. |
-| FR-022–024 | Sections 7–9: observability, recovery and controlled change. |
-| NFR-001–005 | Sections 2, 3, 5 and 8: isolation, privileges, authentication, and secret handling. |
-| NFR-006–011 | Sections 2, 4, 7–9: shared failure risks, recovery, restore testing, traceable automation and secure documentation. |
-| NFR-012–014 | Sections 4, 7, 8 and 10: capacity, cost and relocation. |
-
-Coverage is architectural, not verification evidence. Required capabilities may be delivered at different times. Optional and future capabilities are evaluated when they enter scope.
-
-| Lifecycle document | Decisions or evidence to carry forward |
-| --- | --- |
-| 04 · Detailed Technical Design | Approved component specifications, reconciled parent references, sole public LLD policy and risk-treatment refinements. |
-| 05 · Security & Risk Assessment | Documented risks, conditional residual targets, accepted limitations and capability-specific security gates. |
-| 06 · Implementation Plan | Scope, dependency order, checkpoints and rollback. |
-| 07 · Verification & Acceptance Plan | Map in-scope requirements to evidence for isolation, cloud independence, functional health, repeatability and timed restore. |
-
-At the ready-to-build review, confirm requirements, detailed design, risks and acceptance criteria together. Implementation follows that review. Operations maintains inventory, monitors capacity, tests recovery, and feeds measured changes into the design.
-
-* * *
-
-**Revision History**
-
-| Version | Date | Change |
-| --- | --- | --- |
-| 1.1 | December 2, 2026 | CR-024: simplify repository organization and integrate the implementation dashboard into the root README. |
-| 1.0 | December 2, 2026 | Reconcile public-first architecture, colocated templates and isolated deployment execution. |
-| 0.9 | December 1, 2026 | Incorporate risk treatments: independent ISP fallback, application identity isolation, progressive privileged administration, dependency review and long-term off-site recovery. |
-| 0.8 | November 30, 2026 | Reconcile approved LLD decisions, update embedded diagrams, identity, gateway, network zones, storage, automation and public repository architecture. |
-| 0.7 | November 29, 2026 | Previous high-level architecture baseline. |
-
-**Document Maintenance**
-
-This document defines the high-level infrastructure architecture of Deblois Tech.
-
-It will be reviewed annually and updated when requirements, infrastructure capabilities, or significant architectural decisions change.
-
-Detailed configurations, implementation tasks, and operational procedures are maintained separately.
+**Revision:** 1.2 — December 27, 2026: consolidate HLD, distinguish baseline/later/future architecture, reconcile requirements v0.9 and current inventory, surface dependencies and trade-offs; preserve approved architectural intent.
