@@ -1,10 +1,10 @@
 # Deblois Tech — Verification & Acceptance Plan
 
 **Document:** 07 — Delivery Planning  
-**Version:** 1.0  
-**Date:** December 2, 2026  
-**Status:** Proposed for owner approval; no tests executed  
-**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.1](03-design-high-level.md) · [LLD v1.3](04-design-low-level.md) · [Security & Risk v1.1](05-design-security-risk.md) · [Implementation Plan v1.2](06-delivery-implementation-plan.md)
+**Version:** 1.1  
+**Date:** January 1, 2027  
+**Status:** Verification plan. Test results belong in [verification records](../operations/verification/) and linked issues.  
+**Parents:** [Charter](01-definition-charter.md) · [Requirements](02-definition-requirements.md) · [HLD](03-design-high-level.md) · [LLD](04-design-low-level.md) · [Security & Risk](05-design-security-risk.md) · [Implementation Plan](06-delivery-implementation-plan.md)
 
 ## 1. Purpose
 
@@ -122,6 +122,8 @@ Document 06 §5 remains authoritative for gate definitions. For each gate below,
 
 ## 6. Recovery verification and operational admission
 
+**After relocation (NFR-013).** Record the new site assumptions and changed dependencies. Repeat affected hardware and storage checks, network isolation, fallback before cutover (VT-012 then VT-011), and external access tests for enabled services (VT-016/017). Verify independent recovery and compare each affected service with its RPO and RTO. Record results, inventory changes and any failed criteria in the change record. Keep failed paths disabled or revert until retested. Apply VT-026 only when replacing the host.
+
 For every protected service, inspect backup frequency/retention, perform supported isolated restore, verify data/config integrity and actual functional behavior, and time the recovery. Record the last recoverable data timestamp relative to failure/test reference time (actual recovery point), elapsed restoration time, assumed replacement resources, and dependencies. A successful representative restore does not establish every service's RTO/RPO; compare measured results for each affected service. Simulated elapsed time excludes unavailable resources only if explicitly identified; do not claim a real-world SLA. LLD §10.2 is authoritative; the table below is its test reference, not revised targets.
 
 | Component | RPO | RTO | Applicable tests |
@@ -197,7 +199,7 @@ The mapping lists evidence necessary for full requirement acceptance, not curren
 | NFR-010 | VT-001, VT-024, VT-028 | Trace changes using Git and issue records. |
 | NFR-011 | VT-001, VT-002, VT-028 | Authoritative design/as-built/recovery evidence and public review at each WP. |
 | NFR-012 | VT-002, VT-004, VT-005, VT-015, VT-019, VT-028 | Measured capacity and admission per workload; not a global pass. |
-| NFR-013 | VT-006, VT-022, VT-024, VT-026 | Recover/rebuild from reviewed config and independent data; migration if selected. |
+| NFR-013 | §6, VT-006, VT-022, VT-024, VT-026 if applicable | Rebuild from reviewed configuration and independent data. Reaccept affected services after relocation. |
 | NFR-014 | VT-002, VT-025, VT-035, VT-037 | Document value before acquisition; optional purchases not required. |
 
 ## 8. Risk-treatment traceability
@@ -235,7 +237,7 @@ G-00 is the authorization to begin implementation, not an assertion that infrast
 - [ ] Confirm owner accepts documented initial limitations (shared host/gateway, temporary site-loss exposure) and security activation gates; no unmitigated critical risk authorized for affected activation.
 - [ ] Confirm safe test approach, evidence protection, rollback and acceptance responsibilities; approve this test catalogue and record approval date/revision.
 
-**Decision:** pending owner approval. If approved, begin WP-001 and safe WP-002 qualification in parallel if desired, as permitted by Document 06. No need to acquire future equipment before G-00. Tracker not operational until VT-001 passes.
+**Original decision.** The owner authorized implementation on December 3, 2026 ([G-00 decision](https://github.com/corbinjdeblois/deblois-infra/issues/2)). The checklist above is a review template. Subsequent revisions and individual service results require their own evidence.
 
 | Milestone (06 §2) | Acceptance boundary |
 | --- | --- |
@@ -276,6 +278,7 @@ After implementation, consult the root README tracker for ready work, the Implem
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | January 1, 2027 | Link original decision and specify relocation checks independent of host migration. |
 | 1.0 | December 2, 2026 | Initial verification and acceptance catalogue aligned with CR-023 and CR-024; no execution or acceptance claimed. |
 
 ### December 8, 2026 — approved WP-004 staging clarification
