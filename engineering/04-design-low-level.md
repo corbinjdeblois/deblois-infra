@@ -1,9 +1,9 @@
 # Deblois Tech — Low-Level Infrastructure Design
 
 **Document:** 04 — Detailed Technical Design  
-**Version:** 1.3 (design baseline; readiness review pending)
-**Date:** December 2, 2026
-**Parent documents:** [Charter v0.5](01-definition-charter.md); [Requirements v0.6](02-definition-requirements.md); [HLD v1.1](03-design-high-level.md)  
+**Version:** 1.4  
+**Date:** January 1, 2027  
+**Parent documents:** [Charter](01-definition-charter.md) · [Requirements](02-definition-requirements.md) · [HLD](03-design-high-level.md)  
 
 ---
 
@@ -49,7 +49,7 @@ Photo management (Immich) is excluded from current scope. Intune, Kubernetes, ad
 | Bulk storage | Existing 2 TB HDD; reported SMART pass | Recheck disk health |
 | System/VM storage | Existing 2 TB SATA HDD; optional SSD tier | Acer foundation selected; operational reuse subject to G-02 |
 | Ethernet | `nic0` active, `nic1` inactive in prior screenshot; wireless interface unused | Physical ports, drivers and speeds unverified |
-| Switching | Existing Cisco managed L2 and L3-capable switches | Models, port speeds, power and feature set TBD |
+| Switching | Existing Cisco managed L2 and L3-capable switches | Confirm candidate models in inventory, port speeds, power and features |
 | ISP gateway | Existing ISP equipment | Handoff, bridge/passthrough, public addressing and IPv6 TBD |
 | Wi-Fi | VLAN-capable AP, separately powered | Model and power standard TBD |
 | Backup | Independent external HDD | Not acquired / sized |
@@ -134,7 +134,7 @@ Monitoring data, ISO/template storage, snapshots, media disks, host overhead and
 | Concurrent resource scenario | Guest RAM + 2 GiB host reserve | Assessment |
 | --- | ---: | --- |
 | Firewall and AD | 10 GiB | Fits nominally on 16 GiB |
-| Firewall, AD and media | 14 GiB | Only 2 GiB nominal headroom; below target; conditional on measurements or reduced validated sizing |
+| Firewall, AD and media | 14 GiB | 1.5 GiB remaining at 15.5 GiB usable (~10%). Below preferred headroom. Apply G-09 before admission. |
 | All listed guests | 39 GiB | Not feasible on 16 or 32 GiB without reducing concurrency |
 | All listed guests on possible 64 GiB host | 39 GiB | 25 GiB nominal remaining, subject to actual overhead and host qualification |
 
@@ -213,7 +213,7 @@ A decimal 1 TB SSD is approximately 931 GiB; final partitioning must allow for b
 
 Use thin provisioning for guest disks but avoid intentional oversubscription initially. Track both data and metadata utilization in the thin pool. Proposed investigation/action/critical thresholds: 70% / 80% / 90%. Maintain safe reserve for snapshot and write growth.
 
-The media VM has a separate raw virtual disk on bulk storage, formatted ext4 in the guest. Mount at `/srv/media`; Jellyfin reads the library through `/media` with read-only container access. Keep config, database, metadata and appropriate cache on a protected VM disk; prefer SSD on a suitably equipped server. Size the media disk from actual available capacity and keep filesystem headroom; exclude replaceable media disk from VM backup while protecting all required config. Application start must fail safely or report unhealthy when the media mount is absent; do not scan an empty fallback directory or write media onto the OS filesystem. A future NAS may supply a controlled NFS/SMB mount without changing the container-facing media path.
+The media VM has a separate raw virtual disk on the shared HDD pool or qualified bulk storage, formatted ext4 in the guest. Mount at `/srv/media`; Jellyfin reads the library through `/media` with read-only container access. Keep config, database, metadata and appropriate cache on a protected VM disk; prefer SSD on a suitably equipped server. Size the media disk from actual available capacity and keep filesystem headroom; exclude replaceable media disk from VM backup while protecting all required config. Application start must fail safely or report unhealthy when the media mount is absent; do not scan an empty fallback directory or write media onto the OS filesystem. A future NAS may supply a controlled NFS/SMB mount without changing the container-facing media path.
 
 ## 5. Network architecture
 
@@ -498,13 +498,14 @@ Use unique key pairs per authorized device, scoped peer addresses, revocation ca
 
 ### 10.1 Backup target and scope
 
-An independent external HDD is the baseline. It is physically separate from primary disks, but when attached shares host, power, location and possible compromise risks. A dedicated physical Proxmox Backup Server (PBS) is the target expansion; off-site encrypted recovery copies for irreplaceable data are a required later maturity capability (3-2-1 target); initial site-level disaster risk is accepted. Protect AD recovery data, service configuration, source and state recovery copies and independent decryption material; exclude replaceable media and disposable guests. Do not host the sole backup datastore on the same disk or VM infrastructure it is intended to recover.
+An independent external HDD is the baseline. It is physically separate from primary disks, but when attached shares host, power, location and possible compromise risks. A physical Proxmox Backup Server (PBS) is optional. WP-027 requires encrypted off-site recovery for irreplaceable data whether or not PBS is deployed (3-2-1 target). Initial site-loss risk is accepted. Protect AD recovery data, service configuration, source and state recovery copies and independent decryption material; exclude replaceable media and disposable guests. Do not host the sole backup datastore on the same disk or VM infrastructure it is intended to recover.
 
 ```mermaid
 flowchart LR
     primary["Primary Proxmox and guests"] --> usb["Independent external backup HDD"]
-    primary -.-> pbs["Future independent PBS"]
-    pbs -.-> offsite["Future encrypted off-site copy"]
+    primary -.-> pbs["Optional independent PBS"]
+    primary -.->|WP-027| offsite["Required later · encrypted off-site copy"]
+    offsite -.-> recovery
     git["Reviewed Git and protected remote IaC state"] -.-> recovery["Independent configuration recovery"]
     usb --> recovery
 ```
@@ -527,7 +528,7 @@ RPO is the maximum acceptable data loss measured in time; RTO is the target serv
 | Replaceable movie files | None | None | Data loss accepted | 1 week best effort, not a guarantee |
 | Proxy, monitoring, sync, runner and future private app data | Config in Git plus appropriate VM/service backup | Set per service before reliance | Define before operational acceptance | Define before operational acceptance |
 
-The firewall RTO is shorter than the generic host-configuration RTO because it serves the household. A host failure can make that target unattainable absent compatible spare hardware or a separately documented temporary household router fallback. This is a dependency risk, not proof of a 24-hour recovery capability. Preserve independently retrievable configurations and verify the household fallback before gateway cutover. The fallback does not restore OPNsense or other local services. Determine disk capacity from protected data, change rates, compression and desired recovery points. Periodically verify backups by supported test restores; Document 07 defines acceptance evidence.
+The firewall RTO is shorter than the generic host-configuration RTO because it serves the household. A host failure can make that target unattainable without compatible recovery hardware. Time household fallback separately. This is a dependency risk, not proof of a 24-hour recovery capability. Preserve independently retrievable configurations and verify the household fallback before gateway cutover. The fallback does not restore OPNsense or other local services. Determine disk capacity from protected data, change rates, compression and desired recovery points. Periodically verify backups by supported test restores; Document 07 defines acceptance evidence.
 
 ## 11. Monitoring and observability
 
@@ -724,11 +725,13 @@ Inventory files are living tables, not templates to copy per asset. Use colocate
 | Runner failure | Automated change execution unavailable | Rebuild from versioned definition; remote state and independent credentials |
 | Shared cluster misconfiguration | Potential cross-workload impact | Limit shared control-plane access; destructive tests in isolated lab |
 | Cloud backend/Git outage | Automation unavailable; live local services should continue | No runtime dependency for ordinary services; protected recovery exports |
-| Site disaster | Local host and backup may both be lost | Future off-site backups; residual risk explicitly accepted initially |
+| Site disaster | Local host and backup may both be lost | Encrypted off-site recovery required later. Initial site-loss risk accepted. |
+
+**Relocation (NFR-013).** A change of site or ISP can invalidate the handoff, addressing, inbound access and household fallback even if the same host moves. Requalify affected paths before reliance. Use WP-026 only for host replacement.
 
 ## 15. Requirements traceability review
 
-Mapping is to the reconciled Requirements v0.5. "Designed" means architectural coverage, not an implemented or tested result. "Future" means retained capability with unresolved detailed implementation.
+This map follows [Document 02](02-definition-requirements.md). "Designed" means architectural coverage, not an implemented or tested result. "Future" means retained capability with unresolved detailed implementation.
 
 | Requirement | Design coverage / status | LLD section |
 | --- | --- | --- |
@@ -744,7 +747,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | FR-010 | Authenticated internet-accessible Jellyfin, isolated operational identity | 8–9, 17 |
 | FR-011 | Retired; photo management excluded | 1, 17 |
 | FR-012 | Separate persistent VM/app/media storage | 4, 8 |
-| FR-013 | Independent backup target and exclusions | 10 |
+| FR-013 | Independent local backup, required later off-site recovery and media exclusions | 10 |
 | FR-014 | Private application VM and future hosting | 8 |
 | FR-015 | Minimal templates, Ansible and repeatable configuration | 3, 12 |
 | FR-016 | Separate IaC configurations, remote state | 12, 17 |
@@ -753,7 +756,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | FR-019 | Docker Compose in isolated Linux VMs | 3, 8, 12 |
 | FR-020 | Future isolated Kubernetes; detailed design deferred | 8 |
 | FR-021 | Future self-service; detailed design deferred | 8, 12 |
-| FR-022 | Metrics, logs, alerting, functional checks | 11, 17 |
+| FR-022 | Metrics, logs, functional checks and independent outage notification | 11, 17 |
 | FR-023 | Change review, snapshots, drift and approved apply; procedures deferred | 3, 12 |
 | FR-024 | Recovery targets and backup architecture; runbooks deferred | 10, 14 |
 | FR-025 | One operational AD | 6, 17 |
@@ -776,7 +779,7 @@ Mapping is to the reconciled Requirements v0.5. "Designed" means architectural c
 | NFR-010 | Git/change history, approved changes | 12–13 |
 | NFR-011 | Design, reviewed inventory, as-built and recovery/runbook requirements | 10, 13 |
 | NFR-012 | Capacity budgets and conditional concurrency | 3–4 |
-| NFR-013 | Independent recovery, portable desired config and addressing review | 4, 10, 12–14 |
+| NFR-013 | Independent recovery, portable configuration and reacceptance after relocation | 4, 10, 12–14 |
 | NFR-014 | Reuse hardware, capacity-based expansion, conditional subscriptions | 2–3, 7 |
 
 ## 16. Consolidated engineering decision register
@@ -926,13 +929,13 @@ Design discussions are complete for the selected scope. This document is not aut
 | Automation | Select Terraform/OpenTofu provider and remote backend, verify state locking and restore, approval enforcement and runner privilege boundaries. |
 | Monitoring | Choose supported exporters/agents and external heartbeat service, size retention and verify notifications. |
 | Public portfolio | Confirm repository visibility, inspect history and sanitize each release; allow reviewed non-sensitive internal infrastructure details; never publish restricted material or credentials. |
-| Documentation | Parent reconciliation CR-001–022 incorporated; complete formal ready-to-build review with implementation and verification plans. |
+| Documentation | See the [G-00 decision](https://github.com/corbinjdeblois/deblois-infra/issues/2) for the original authorization. Record material changes and repeat affected checks. |
 
 No actual configurations, purchases, licences, restore tests, throughput benchmarks or security validation have been completed by this design. The conditional baseline intentionally does not depend on unacquired hardware or unlicensed features. Follow-up architectural changes should be versioned; implementation tasks and operational procedures remain separate.
 
 ## 19. Design references
 
-Parent inputs: `01-definition-charter.md` v0.4, `02-definition-requirements.md` v0.5, `03-design-high-level.md` v0.9. Risk treatments: `05-design-security-risk.md` v1.0. Design decisions derive from the engineering discussions and explicit final approval. Selected vendor references checked November 30, 2026:
+Historical inputs at initial review: `01-definition-charter.md` v0.4, `02-definition-requirements.md` v0.5, `03-design-high-level.md` v0.9. Risk treatments: `05-design-security-risk.md` v1.0. Design decisions derive from the engineering discussions and explicit final approval. Selected vendor references checked November 30, 2026:
 
 - [OPNsense virtual installation](https://docs.opnsense.org/manual/virtuals.html) — minimum virtual-installation memory guidance.
 - [OPNsense hardware sizing](https://docs.opnsense.org/manual/hardware.html) — workload/throughput qualification.
