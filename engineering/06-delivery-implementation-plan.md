@@ -1,7 +1,7 @@
 # Deblois Tech — Implementation Plan
 
 **Document:** 06 — Delivery Planning  
-**Version:** 1.3  
+**Version:** 1.4  
 **Date:** January 1, 2027  
 **Status:** Initial implementation authorized on December 3, 2026 ([G-00 decision](https://github.com/corbinjdeblois/deblois-infra/issues/2)). Individual gates still apply.  
 **Parents:** [Charter](01-definition-charter.md) · [Requirements](02-definition-requirements.md) · [HLD](03-design-high-level.md) · [LLD](04-design-low-level.md) · [Security & Risk Assessment](05-design-security-risk.md)
@@ -221,7 +221,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 
 - [ ] Size independent target.
 - [ ] Configure restricted backup access and independent keys.
-- [ ] Back up host configuration and representative guest.
+- [ ] Back up host configuration and a representative guest. Put test data on an included volume and verify exclusions against the archive.
 - [ ] Restore to isolated target.
 - [ ] Define attachment/rotation and failed-backup awareness.
 
@@ -258,7 +258,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 **Dependencies:** WP-008.  
 **Traceability:** FR-002–003, NFR-001–004; R-012, R-014.
 
-- [ ] Configure required zones and tags.
+- [ ] Configure required zones and tags. Prove tagged management and local fallback before removing temporary access. Reboot and recheck.
 - [ ] Establish DHCP/DNS and time policy.
 - [ ] Apply default-deny and explicit service paths.
 - [ ] Test Guest, IoT, SANDBOX and management boundaries.
@@ -339,7 +339,8 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 
 - [ ] Deploy dedicated Linux VM in MEDIA.
 - [ ] Configure Compose and supported image.
-- [ ] Attach separate media disk read-only to container.
+- [ ] Follow [LLD §4.2](04-design-low-level.md#42-capacity-and-disk-ownership) to reassign the prepared disk from VM 501, confirm sole ownership and mount it read-only in the container.
+- [ ] Enable trusted local HTTPS and permit only approved Residential playback clients per LLD §5.6.
 - [ ] Create unique local accounts.
 - [ ] Verify persistent config, missing mount handling, restore and playback.
 
@@ -364,7 +365,7 @@ Each issue will contain objective, ordered tasks, dependencies, relevant require
 **Traceability:** FR-010, NFR-001–004; R-003, R-008, R-014.
 
 - [ ] Deploy DMZ proxy with supported TLS.
-- [ ] Restrict WAN ingress and backend flows.
+- [ ] Restrict WAN ingress and backend flows. Prove local HTTPS through the proxy, remove direct playback permits and rehearse private rollback (§8.1 of the LLD).
 - [ ] Verify no MEDIA-to-AD or management access and restricted egress.
 - [ ] Test external playback and authentication.
 - [ ] Capture config and rollback procedure.
@@ -684,7 +685,7 @@ The owner selected the Acer HDD on December 7, 2026. Proceed with WP-004 on the 
 
 **Relocation (NFR-013).** A change of site or ISP can invalidate the handoff, addressing, inbound access and household fallback even if the same host moves. Requalify affected paths before reliance. Use WP-026 only for host replacement. Before moving, verify independent recovery access and a fallback plan. At the destination, update inventory and IPAM, repeat affected gates and use Document 07 §6 to record reacceptance.
 
-**Acer-to-server execution plan.** Use [the migration runbook](../operations/runbooks/acer-to-server.md) when the replacement arrives. Continue building on the Acer in the meantime. Rehearse with VM 501 before transferring a service.
+**Acer-to-server execution plan.** Use [the migration runbook](../operations/runbooks/acer-to-server.md) when the replacement arrives. Continue building on the Acer in the meantime. Rehearse with an isolated disposable guest before transferring a service. Use VM 501 only if still available and exclude the library disk.
 
 WP-026 is conditional: if a qualified replacement is selected from the start, it is deferred/not applicable, not counted as unfinished baseline work. If acquired later, migration is a planned change, not an untested disk swap. It applies only to services actually deployed at migration time.
 
@@ -881,6 +882,7 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.4 | January 1, 2027 | Align management migration, guest restore and both media phases with the LLD. |
 | 1.3 | January 1, 2027 | Link original authorization and distinguish relocation from replacement. |
 | 1.2 | December 2, 2026 | CR-024: integrate the root README dashboard, colocate tracker files, reconcile engineering paths and define safe README update tests. |
 | 1.1 | December 2, 2026 | CR-023: align documentation completion, inventory and tracker paths; preserve work packages and gates. |
