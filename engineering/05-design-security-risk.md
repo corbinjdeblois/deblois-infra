@@ -1,10 +1,10 @@
 # Deblois Tech — Security & Risk Assessment
 
 **Document:** 05 — Security & Risk Assessment  
-**Version:** 1.1
-**Date:** December 2, 2026
+**Version:** 1.2  
+**Date:** January 1, 2027  
 **Status:** Design-stage assessment; treatments approved in principle; controls and residual risk not yet verified  
-**Parent documents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.0](03-design-high-level.md) · [LLD v1.2](04-design-low-level.md)
+**Parent documents:** [Charter](01-definition-charter.md) · [Requirements](02-definition-requirements.md) · [HLD](03-design-high-level.md) · [LLD](04-design-low-level.md)
 
 ---
 
@@ -216,7 +216,7 @@ Each row connects the threat and vulnerable condition to a concrete treatment an
 | R-009 | Single primary disk fails or thin pool becomes exhausted. | Independent backups, SMART and pool monitoring, capacity headroom, separate OS and replaceable media storage, supported restores. | Restore representative guest and important configuration from independent storage; verify capacity alerts and no unprotected irreplaceable state. |
 | R-010 | Connected backups are corrupted, deleted, encrypted or inaccessible. | Restricted access, independent recovery credentials/keys, integrity checks, supported test restores, disconnected copy/rotation where practical, future independent PBS. | Restore from independent copy without relying on failed local identity; verify backup retention and failed-backup detection. |
 | R-011 | Fire, flood, theft or similar event destroys local host and backups. | Initially accept site-level risk; later encrypted off-site copies of irreplaceable data, independent keys and 3-2-1 target. | When introduced, demonstrate off-site retrieval, decryption and restoration. Until then, record accepted limitation. |
-| R-012 | Incorrect VLAN tags, firewall rules, DHCP/DNS or WAN attachment breaks service or exposes networks. | Default-deny, explicit aliases, qualified switch/AP, isolated WAN bridge, IPv6 parity, controlled change, fallback and local rollback. | Verify permitted and prohibited paths, WAN isolation, DHCP/DNS separation, management recovery and household fallback before cutover. |
+| R-012 | Incorrect VLAN tags, firewall rules, DHCP/DNS or WAN attachment breaks service or exposes networks. | Default-deny, explicit aliases, qualified switch/AP, isolated WAN bridge, IPv6 parity, controlled change, fallback and local rollback. | Verify permitted and prohibited paths, WAN isolation, DHCP/DNS separation, management recovery and household fallback before cutover. Repeat affected checks after relocation or ISP changes (Document 07 §6). |
 | R-013 | 16 GiB host cannot safely sustain all target workloads; CPU, RAM or disk contention affects CORE. | No deliberate RAM overcommit; measured resource admission, stop SANDBOX first, monitor contention and pool capacity, expand when justified. | Measure baseline and concurrent workload performance; verify usable reserve, service health and limits before adding workloads. |
 | R-014 | Untrusted residential, guest or IoT devices access critical services. | Separate zones, guest client isolation, explicit media paths, endpoint firewalls, restricted management, approved domain pilot exceptions only. | Verify Guest/IoT cannot reach management or AD and only intended services are reachable. Validate same-VLAN limitations. |
 | R-015 | Public Git history, inventory, logs, state, screenshots or configuration disclose sensitive data or provide reconnaissance for a later compromise. | Reviewed actual internal IPAM and non-sensitive configuration permitted; restrict sensitive fields, scan for secrets, review combinations of disclosures and rotate exposed credentials. Enforce segmentation/authentication independently of address secrecy. | Review changes/history, validate publication exclusions and runner isolation, record scan/review results. |
