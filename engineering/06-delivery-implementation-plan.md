@@ -1,10 +1,10 @@
 # Deblois Tech — Implementation Plan
 
 **Document:** 06 — Delivery Planning  
-**Version:** 1.2
-**Date:** December 2, 2026
-**Status:** Proposed delivery baseline; implementation authorization pending Document 07 and ready-to-build review  
-**Parents:** [Charter v0.5](01-definition-charter.md) · [Requirements v0.6](02-definition-requirements.md) · [HLD v1.1](03-design-high-level.md) · [LLD v1.3](04-design-low-level.md) · [Security & Risk Assessment v1.1](05-design-security-risk.md)
+**Version:** 1.3  
+**Date:** January 1, 2027  
+**Status:** Initial implementation authorized on December 3, 2026 ([G-00 decision](https://github.com/corbinjdeblois/deblois-infra/issues/2)). Individual gates still apply.  
+**Parents:** [Charter](01-definition-charter.md) · [Requirements](02-definition-requirements.md) · [HLD](03-design-high-level.md) · [LLD](04-design-low-level.md) · [Security & Risk Assessment](05-design-security-risk.md)
 
 ---
 
@@ -682,6 +682,8 @@ The owner selected the Acer HDD on December 7, 2026. Proceed with WP-004 on the 
 
 ## 6. Primary server migration and rollback
 
+**Relocation (NFR-013).** A change of site or ISP can invalidate the handoff, addressing, inbound access and household fallback even if the same host moves. Requalify affected paths before reliance. Use WP-026 only for host replacement. Before moving, verify independent recovery access and a fallback plan. At the destination, update inventory and IPAM, repeat affected gates and use Document 07 §6 to record reacceptance.
+
 **Acer-to-server execution plan.** Use [the migration runbook](../operations/runbooks/acer-to-server.md) when the replacement arrives. Continue building on the Acer in the meantime. Rehearse with VM 501 before transferring a service.
 
 WP-026 is conditional: if a qualified replacement is selected from the start, it is deferred/not applicable, not counted as unfinished baseline work. If acquired later, migration is a planned change, not an untested disk swap. It applies only to services actually deployed at migration time.
@@ -871,7 +873,7 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 | Open qualification items | Recorded as capability-specific gates, not assumed resolved |
 | Risk acceptance | Owner explicitly approves temporary limitations and activation conditions |
 
-**Next:** complete Document 07 and perform ready-to-build review. Begin WP-001 and safe qualification after approval; populate and verify the tracker before relying on generated readiness. No issue, workflow, infrastructure or purchase has been executed by this plan. Implementation progress is maintained in GitHub after bootstrapping, not by editing this document's task checkboxes.
+**Progress.** Use the [tracker](../README.md#implementation-progress) and linked issues for current status and evidence.
 
 ---
 
@@ -879,6 +881,7 @@ Each work package above references requirement and risk IDs. FR-011 remains reti
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3 | January 1, 2027 | Link original authorization and distinguish relocation from replacement. |
 | 1.2 | December 2, 2026 | CR-024: integrate the root README dashboard, colocate tracker files, reconcile engineering paths and define safe README update tests. |
 | 1.1 | December 2, 2026 | CR-023: align documentation completion, inventory and tracker paths; preserve work packages and gates. |
 | 1.0 | December 2, 2026 | Establish dependency-driven delivery, progressive automation, conditional hardware and migration paths, capability gates and tracker bootstrap. |
